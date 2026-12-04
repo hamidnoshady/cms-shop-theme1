@@ -94,9 +94,11 @@ export function SiteHeader() {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  const enableMotion = site?.settings?.enableMotion !== false;
+
   // GSAP cart badge pop animation whenever an item is added
   useEffect(() => {
-    if (cartCount > prevCartCountRef.current && cartBadgeRef.current) {
+    if (enableMotion && cartCount > prevCartCountRef.current && cartBadgeRef.current) {
       gsap.fromTo(
         cartBadgeRef.current,
         { scale: 1 },
@@ -104,11 +106,11 @@ export function SiteHeader() {
       );
     }
     prevCartCountRef.current = cartCount;
-  }, [cartCount]);
+  }, [cartCount, enableMotion]);
 
   // GSAP Mega Menu panel + column stagger animation
   useEffect(() => {
-    if (!megaOpen || !megaRef.current) return;
+    if (!enableMotion || !megaOpen || !megaRef.current) return;
     const panel = megaRef.current;
     const cols = panel.querySelectorAll('.wm-mega-col');
     gsap.fromTo(
@@ -123,7 +125,7 @@ export function SiteHeader() {
         { opacity: 1, y: 0, duration: 0.34, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' },
       );
     }
-  }, [megaOpen]);
+  }, [megaOpen, enableMotion]);
 
   // GSAP Mobile Floating Sheet slide-up animation matching mobile-nav.css
   useEffect(() => {
@@ -131,24 +133,24 @@ export function SiteHeader() {
       setMobileSubIdx(null);
       return;
     }
-    if (mobileSheetPanelRef.current) {
+    if (enableMotion && mobileSheetPanelRef.current) {
       gsap.fromTo(
         mobileSheetPanelRef.current,
         { opacity: 0, y: 26, scale: 0.97 },
         { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'power3.out', clearProps: 'transform,opacity' },
       );
     }
-  }, [mobileSheetOpen]);
+  }, [mobileSheetOpen, enableMotion]);
 
   // GSAP drill-down transition inside mobile sheet
   useEffect(() => {
-    if (!mobileSheetOpen || !mobilePaneRef.current) return;
+    if (!enableMotion || !mobileSheetOpen || !mobilePaneRef.current) return;
     gsap.fromTo(
       mobilePaneRef.current,
       { opacity: 0, x: mobileSubIdx === null ? (dir === 'rtl' ? -18 : 18) : dir === 'rtl' ? 18 : -18 },
       { opacity: 1, x: 0, duration: 0.24, ease: 'power2.out', clearProps: 'transform,opacity' },
     );
-  }, [mobileSubIdx, mobileSheetOpen, dir]);
+  }, [mobileSubIdx, mobileSheetOpen, dir, enableMotion]);
 
   const openMega = () => {
     if (megaTimerRef.current) clearTimeout(megaTimerRef.current);
@@ -161,9 +163,15 @@ export function SiteHeader() {
   };
 
   const store = site?.store;
+  const branding = site?.branding;
+  const settings = site?.settings;
   const nav = store?.nav || [];
   const megaMenu = store?.megaMenu;
-  const topbarItems = store?.topbar || [];
+  const topbarItems = settings?.showTopbar === false ? [] : store?.topbar || [];
+  const stickyHeader = settings?.stickyHeader !== false;
+  const brandName = branding?.displayName || store?.name || (isEn ? 'Eshobe Store' : 'فروشگاه اشوبه');
+  const primaryLogo = branding?.primaryLogo;
+  const compactLogo = branding?.compactLogo || primaryLogo;
   const locales = site?.availableLocales?.length ? site.availableLocales : ['fa', 'en'];
   const nextLocale = locales.find((l) => l !== locale) || (locale === 'fa' ? 'en' : 'fa');
   const DirArrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
@@ -182,15 +190,15 @@ export function SiteHeader() {
 
   return (
     <>
-      {/* Topbar — exact match to .wm-topbar */}
+      {/* Topbar — controlled by CMS showTopbar & topbarAnnouncement settings */}
       {topbarItems.length > 0 && (
-        <div className="hidden border-b border-[#E5E0D8]/60 bg-[#F6F5F2] py-2 text-[12px] font-medium text-[#6B7280] md:block">
+        <div className="hidden border-b border-[var(--border)]/60 bg-[var(--background)] py-2 text-[12px] font-medium text-[#6B7280] md:block">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4">
             {topbarItems.map((item, idx) => (
               <React.Fragment key={item}>
                 {idx > 0 && (
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-[#C89B3C]/75"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--brand-accent)]/75"
                     aria-hidden="true"
                   />
                 )}
@@ -201,11 +209,11 @@ export function SiteHeader() {
         </div>
       )}
 
-      {/* Floating rounded header card — exact replica of .wm-site-header__inner */}
-      <header className="sticky top-0 z-40 px-3 pt-2.5 pb-1 sm:px-4">
+      {/* Floating rounded header card — respects CMS stickyHeader & branding logos */}
+      <header className={`${stickyHeader ? 'sticky top-0' : 'relative'} z-40 px-3 pt-2.5 pb-1 sm:px-4`}>
         <div className="relative mx-auto max-w-[1200px]">
           <div
-            className={`wm-header-card flex items-center justify-between gap-3 rounded-[22px] border border-[#E5E0D8] px-3.5 transition-all duration-200 sm:px-5 ${
+            className={`wm-header-card flex items-center justify-between gap-3 rounded-[22px] border border-[var(--border)] px-3.5 transition-all duration-200 sm:px-5 ${
               scrolled ? 'min-h-[62px] py-2 shadow-[0_14px_34px_rgba(17,24,39,0.09)]' : 'min-h-[72px] py-2.5'
             }`}
           >
@@ -217,7 +225,7 @@ export function SiteHeader() {
                 size="icon"
                 onClick={() => setMobileSheetOpen((prev) => !prev)}
                 aria-expanded={mobileSheetOpen}
-                className="h-10 w-10 rounded-full border-[#E5E0D8] bg-white text-[#111827] hover:border-[#C89B3C]/60 lg:hidden"
+                className="h-10 w-10 rounded-full border-[var(--border)] bg-white text-[var(--primary)] hover:border-[var(--brand-accent)]/60 lg:hidden"
                 aria-label={isEn ? 'Open navigation menu' : 'باز کردن منو'}
               >
                 {mobileSheetOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -225,11 +233,27 @@ export function SiteHeader() {
 
               <Link
                 href="/"
-                className="group inline-flex items-center gap-2 rounded-[16px] px-1.5 py-1 transition-colors"
+                aria-label={brandName}
+                className="group inline-flex items-center gap-2.5 rounded-[16px] px-1.5 py-1 transition-colors"
               >
-                <span className="text-[17px] font-extrabold tracking-tight text-[#111827] sm:text-[19px]">
-                  {store?.name || 'فروشگاه اشوبه'}
-                </span>
+                {primaryLogo?.src ? (
+                  <>
+                    <img
+                      src={compactLogo?.src || primaryLogo.src}
+                      alt={compactLogo?.alt || brandName}
+                      className="h-8 w-auto max-w-[120px] object-contain sm:hidden"
+                    />
+                    <img
+                      src={primaryLogo.src}
+                      alt={primaryLogo.alt || brandName}
+                      className="hidden h-9 w-auto max-w-[180px] object-contain sm:block"
+                    />
+                  </>
+                ) : (
+                  <span className="text-[17px] font-extrabold tracking-tight text-[var(--primary)] sm:text-[19px]">
+                    {brandName}
+                  </span>
+                )}
               </Link>
             </div>
 
@@ -253,18 +277,18 @@ export function SiteHeader() {
                         onFocus={openMega}
                         className={`relative inline-flex items-center gap-1.5 rounded-[14px] px-4 py-2 text-[14px] font-bold transition-all ${
                           active || megaOpen
-                            ? 'bg-[#C89B3C]/12 text-[#9F7425]'
-                            : 'text-[#111827] hover:bg-white/80 hover:text-[#9F7425]'
+                            ? 'bg-[var(--brand-accent)]/12 text-[var(--brand-accent-dark)]'
+                            : 'text-[var(--primary)] hover:bg-white/80 hover:text-[var(--brand-accent-dark)]'
                         }`}
                       >
                         <span>{item.label}</span>
                         <ChevronDown
                           className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                            megaOpen ? 'rotate-180 text-[#C89B3C]' : 'text-[#6B7280]'
+                            megaOpen ? 'rotate-180 text-[var(--brand-accent)]' : 'text-[#6B7280]'
                           }`}
                         />
                         {(active || megaOpen) && (
-                          <span className="absolute inset-x-4 bottom-0.5 h-[2px] rounded-full bg-[#C89B3C]" />
+                          <span className="absolute inset-x-4 bottom-0.5 h-[2px] rounded-full bg-[var(--brand-accent)]" />
                         )}
                       </Link>
                     </div>
@@ -278,13 +302,13 @@ export function SiteHeader() {
                     onMouseEnter={() => setMegaOpen(false)}
                     className={`relative inline-flex items-center rounded-[14px] px-4 py-2 text-[14px] font-bold transition-all ${
                       active
-                        ? 'bg-[#C89B3C]/12 text-[#9F7425]'
-                        : 'text-[#111827] hover:bg-white/80 hover:text-[#9F7425]'
+                        ? 'bg-[var(--brand-accent)]/12 text-[var(--brand-accent-dark)]'
+                        : 'text-[var(--primary)] hover:bg-white/80 hover:text-[var(--brand-accent-dark)]'
                     }`}
                   >
                     <span>{item.label}</span>
                     {active && (
-                      <span className="absolute inset-x-4 bottom-0.5 h-[2px] rounded-full bg-[#C89B3C]" />
+                      <span className="absolute inset-x-4 bottom-0.5 h-[2px] rounded-full bg-[var(--brand-accent)]" />
                     )}
                   </Link>
                 );
@@ -418,7 +442,7 @@ export function SiteHeader() {
                 <span className="hidden sm:inline">{isEn ? 'Cart' : 'سبد خرید'}</span>
                 <span
                   ref={cartBadgeRef}
-                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C89B3C] px-1.5 text-[11px] font-extrabold text-white tabular-nums"
+                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--brand-accent)] px-1.5 text-[11px] font-extrabold text-white tabular-nums"
                 >
                   {formatPersianNumber(cartCount, locale)}
                 </span>

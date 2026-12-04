@@ -1,0 +1,260 @@
+{
+  "key": "cms-shop-theme1",
+  "name": "Eshobe Shop Theme",
+  "nameFa": "پوسته فروشگاهی اشوبه",
+  "contractVersion": 1,
+  "siteTypes": ["store"],
+  "locales": ["fa", "en"],
+  "proxiesApi": true,
+  "capabilities": {
+    "store": true,
+    "checkout": true,
+    "forms": true,
+    "search": true,
+    "wishlist": true,
+    "cart": true,
+    "rtl": true,
+    "i18n": true
+  },
+  "build": {
+    "buildPack": "dockerfile",
+    "baseDirectory": "/",
+    "dockerfileLocation": "/Dockerfile",
+    "port": 3000,
+    "healthCheckPath": "/api/health",
+    "isStatic": false
+  },
+  "deployment": {
+    "strategy": "registry_image",
+    "registryProvider": "ghcr",
+    "registryImageRepository": "ghcr.io/hamidnoshady/cms-shop-theme1",
+    "registryVisibility": "public"
+  },
+  "design": {
+    "primary": "#111827",
+    "accent": "#C89B3C",
+    "background": "#F6F5F2",
+    "foreground": "#1F2937",
+    "radius": "lg",
+    "lineHeight": 1.9
+  },
+  "env": [
+    {
+      "key": "ESHOBE_CMS_URL",
+      "source": "platform",
+      "required": true,
+      "secret": false,
+      "labelFa": "نشانی سرور Eshobe CMS"
+    },
+    {
+      "key": "ESHOBE_SITE_DOMAIN",
+      "source": "platform",
+      "required": true,
+      "secret": false,
+      "labelFa": "دامنه اصلی سایت"
+    },
+    {
+      "key": "ESHOBE_SITE_ID",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "شناسه سایت"
+    },
+    {
+      "key": "ESHOBE_API_KEY",
+      "source": "platform",
+      "required": true,
+      "secret": true,
+      "labelFa": "کلید دسترسی سایت به CMS"
+    },
+    {
+      "key": "ESHOBE_REVALIDATE_SECRET",
+      "source": "platform",
+      "required": false,
+      "secret": true,
+      "labelFa": "کلید امضای وب‌هوک بازسازی کش"
+    },
+    {
+      "key": "ESHOBE_PUBLIC_ORIGIN",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "نشانی عمومی استقرار فعلی"
+    },
+    {
+      "key": "ESHOBE_DEFAULT_LOCALE",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "زبان پیش‌فرض سایت"
+    },
+    {
+      "key": "ESHOBE_LOCALES",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "زبان‌های فعال سایت"
+    },
+    {
+      "key": "ESHOBE_CURRENCY",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "واحد پول فروشگاه"
+    },
+    {
+      "key": "ESHOBE_CONTRACT_VERSION",
+      "source": "platform",
+      "required": false,
+      "secret": false,
+      "labelFa": "نسخه قرارداد API پوسته"
+    }
+  ],
+  "contentSlots": [
+    {
+      "key": "homePage",
+      "type": "page",
+      "required": false,
+      "labelFa": "صفحه اصلی فروشگاه",
+      "labelEn": "Storefront Home Page",
+      "help": "صفحه‌ای که بلوک‌های صفحه اصلی فروشگاه را مشخص می‌کند."
+    },
+    {
+      "key": "aboutPage",
+      "type": "page",
+      "required": false,
+      "labelFa": "صفحه درباره ما",
+      "labelEn": "About Us Page"
+    },
+    {
+      "key": "contactPage",
+      "type": "page",
+      "required": false,
+      "labelFa": "صفحه تماس با ما",
+      "labelEn": "Contact Us Page"
+    },
+    {
+      "key": "contactForm",
+      "type": "form",
+      "required": false,
+      "labelFa": "فرم تماس با ما",
+      "labelEn": "Contact Form"
+    }
+  ],
+  "settings": {
+    "fontSizeTitle": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "typography",
+      "section": "headings",
+      "labelFa": "اندازه تیتر اصلی",
+      "labelEn": "Hero & Page Title Size",
+      "unit": "px",
+      "default": {
+        "desktop": 44,
+        "tablet": 36,
+        "mobile": 28
+      },
+      "min": 20,
+      "max": 64,
+      "step": 1,
+      "locales": ["fa", "en"]
+    },
+    "fontSizeBody": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "typography",
+      "section": "body",
+      "labelFa": "اندازه متن بدنه",
+      "labelEn": "Body Font Size",
+      "unit": "px",
+      "default": {
+        "desktop": 15,
+        "tablet": 15,
+        "mobile": 14
+      },
+      "min": 12,
+      "max": 22,
+      "step": 1,
+      "locales": ["fa", "en"]
+    },
+    "showTopbar": {
+      "type": "boolean",
+      "group": "design",
+      "category": "navigation",
+      "section": "header",
+      "labelFa": "نمایش نوار اطلاع‌رسانی بالای هدر",
+      "labelEn": "Show Top Announcement Bar",
+      "default": true
+    },
+    "topbarAnnouncement": {
+      "type": "text",
+      "group": "general",
+      "category": "navigation",
+      "section": "header",
+      "labelFa": "متن اطلاع‌رسانی نوار بالا (اختیاری)",
+      "labelEn": "Top Bar Announcement Text (Optional)",
+      "default": ""
+    },
+    "stickyHeader": {
+      "type": "boolean",
+      "group": "design",
+      "category": "navigation",
+      "section": "header",
+      "labelFa": "هدر چسبان هنگام اسکرول",
+      "labelEn": "Sticky Header on Scroll",
+      "default": true
+    },
+    "productsPerRow": {
+      "type": "select",
+      "group": "design",
+      "category": "layout",
+      "section": "catalog",
+      "labelFa": "تعداد ستون محصولات در دسکتاپ",
+      "labelEn": "Desktop Product Grid Columns",
+      "default": "3",
+      "options": [
+        { "value": "3", "labelFa": "۳ ستون (پیشنهادی)", "labelEn": "3 Columns (Recommended)" },
+        { "value": "4", "labelFa": "۴ ستون (فشرده)", "labelEn": "4 Columns (Compact)" }
+      ]
+    },
+    "showTrustSeals": {
+      "type": "boolean",
+      "group": "design",
+      "category": "layout",
+      "section": "footer",
+      "labelFa": "نمایش نشان‌های اعتماد در فوتر",
+      "labelEn": "Show Trust Badges in Footer",
+      "default": true
+    },
+    "footerGuaranteeText": {
+      "type": "text",
+      "group": "general",
+      "category": "layout",
+      "section": "footer",
+      "labelFa": "متن ضمانت فوتر (اختیاری)",
+      "labelEn": "Footer Guarantee Notice (Optional)",
+      "default": ""
+    },
+    "enableMotion": {
+      "type": "boolean",
+      "group": "design",
+      "category": "motion",
+      "section": "animations",
+      "labelFa": "فعال‌سازی انیمیشن‌های GSAP",
+      "labelEn": "Enable GSAP Animations",
+      "default": true
+    },
+    "heroAutoplayMs": {
+      "type": "number",
+      "group": "general",
+      "category": "motion",
+      "section": "slider",
+      "labelFa": "زمان تعویض خودکار اسلایدر (میلی‌ثانیه)",
+      "labelEn": "Hero Slider Autoplay Interval (ms)",
+      "default": 5000,
+      "min": 0,
+      "max": 15000
+    }
+  }
+}

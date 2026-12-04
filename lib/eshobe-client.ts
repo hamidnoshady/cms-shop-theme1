@@ -28,14 +28,35 @@ export async function fetchSiteBootstrap(opts: CmsClientOpts = {}): Promise<Adap
   const descriptor = (await siteRes.json()) as Record<string, unknown>;
 
   const pagesRes = await fetch(
-    buildUrl(`/api/pages?locale=${encodeURIComponent(locale)}&limit=50`, base),
+    buildUrl(`/api/pages?locale=${encodeURIComponent(locale)}&limit=50&depth=2`, base),
     { cache: 'no-store' },
   );
   const pagesJson = pagesRes.ok
     ? ((await pagesRes.json()) as { docs?: Array<Record<string, unknown>> })
     : { docs: [] };
   const pages = Array.isArray(pagesJson.docs) ? pagesJson.docs : [];
-  const homePage = pages.find((p) => p.slug === 'home') || pages[0] || null;
+  const runtime = (descriptor.themeRuntime || {}) as Record<string, unknown>;
+  const bindings = (runtime.bindings || {}) as Record<string, unknown>;
+  const homeBinding = bindings.homePage;
+  const boundHomeId =
+    typeof homeBinding === 'string' || typeof homeBinding === 'number'
+      ? String(homeBinding)
+      : homeBinding && typeof homeBinding === 'object'
+        ? String(
+            (homeBinding as Record<string, unknown>).id ||
+              (homeBinding as Record<string, unknown>).slug ||
+              '',
+          )
+        : '';
+  const homePage =
+    (boundHomeId
+      ? pages.find(
+          (p) => String(p.id || '') === boundHomeId || String(p.slug || '') === boundHomeId,
+        )
+      : null) ||
+    pages.find((p) => p.slug === 'home') ||
+    pages[0] ||
+    null;
 
   return adaptSiteBootstrap(descriptor, homePage, pages, {
     host: opts.host,

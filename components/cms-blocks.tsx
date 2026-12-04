@@ -54,7 +54,7 @@ function SectionHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="wm-section-title text-[22px] font-extrabold tracking-tight text-[#111827] sm:text-[25px]">
+        <h2 className="wm-section-title text-[22px] font-extrabold tracking-tight text-[var(--primary)] sm:text-[25px]">
           {title}
         </h2>
         {subtitle && (
@@ -220,7 +220,7 @@ function ProductCarouselBlock({
             {block.viewAllUrl && (
               <Link
                 href={block.viewAllUrl}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E0D8] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#111827] shadow-2xs transition-colors hover:border-[#C89B3C] hover:text-[#9F7425]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[var(--primary)] shadow-2xs transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent-dark)]"
               >
                 <span>{isEn ? 'View All' : 'مشاهده همه'}</span>
                 <DirArrow className="h-3.5 w-3.5" />
@@ -231,7 +231,7 @@ function ProductCarouselBlock({
                 type="button"
                 onClick={() => scrollTrack(-1)}
                 aria-label={isEn ? 'Scroll previous' : 'قبلی'}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-white text-[#111827] shadow-2xs transition-all hover:border-[#C89B3C] hover:bg-[#F9F8F5] hover:text-[#9F7425] active:scale-95"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--primary)] shadow-2xs transition-all hover:border-[var(--brand-accent)] hover:bg-[var(--secondary)] hover:text-[var(--brand-accent-dark)] active:scale-95"
               >
                 {dir === 'rtl' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
               </button>
@@ -239,7 +239,7 @@ function ProductCarouselBlock({
                 type="button"
                 onClick={() => scrollTrack(1)}
                 aria-label={isEn ? 'Scroll next' : 'بعدی'}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-white text-[#111827] shadow-2xs transition-all hover:border-[#C89B3C] hover:bg-[#F9F8F5] hover:text-[#9F7425] active:scale-95"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--primary)] shadow-2xs transition-all hover:border-[var(--brand-accent)] hover:bg-[var(--secondary)] hover:text-[var(--brand-accent-dark)] active:scale-95"
               >
                 {dir === 'rtl' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </button>
@@ -279,7 +279,7 @@ function ProductCarouselBlock({
                 }}
                 aria-label={isEn ? `Slide ${idx + 1}` : `صفحه ${idx + 1}`}
                 className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
-                  active ? 'w-6 bg-[#C89B3C]' : 'w-2 bg-[#E5E0D8] hover:bg-[#C89B3C]/60'
+                  active ? 'w-6 bg-[var(--brand-accent)]' : 'w-2 bg-[var(--border)] hover:bg-[var(--brand-accent)]/60'
                 }`}
               />
             );
@@ -306,9 +306,9 @@ function BrandCategoriesBlock({
           <Link
             key={item.slug + item.name}
             href={item.href}
-            className="wm-gsap-card wm-card-surface group flex min-w-[230px] snap-start items-center gap-3.5 rounded-[20px] border border-[#E5E0D8] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C89B3C]/60 hover:shadow-[0_14px_30px_rgba(17,24,39,0.07)] sm:min-w-0"
+            className="wm-gsap-card wm-card-surface group flex min-w-[230px] snap-start items-center gap-3.5 rounded-[20px] border border-[var(--border)] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand-accent)]/60 hover:shadow-[0_14px_30px_rgba(17,24,39,0.07)] sm:min-w-0"
           >
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[16px] border border-[#E5E0D8]/80 bg-white p-1">
+            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[16px] border border-[var(--border)]/80 bg-white p-1">
               {item.image?.src ? (
                 <img
                   src={item.image.src}
@@ -317,16 +317,16 @@ function BrandCategoriesBlock({
                   className="h-full w-full rounded-[12px] object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center rounded-[12px] bg-[#F9F8F5] text-sm font-extrabold text-[#9F7425]">
+                <div className="flex h-full w-full items-center justify-center rounded-[12px] bg-[var(--secondary)] text-sm font-extrabold text-[var(--brand-accent-dark)]">
                   {item.name.slice(0, 2)}
                 </div>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <strong className="block truncate text-[15px] font-extrabold text-[#111827] group-hover:text-[#9F7425]">
+              <strong className="block truncate text-[15px] font-extrabold text-[var(--primary)] group-hover:text-[var(--brand-accent-dark)]">
                 {item.name}
               </strong>
-              <span className="mt-0.5 block text-[12px] font-extrabold text-[#9F7425] tabular-nums">
+              <span className="mt-0.5 block text-[12px] font-extrabold text-[var(--brand-accent-dark)] tabular-nums">
                 {isEn
                   ? `${item.count} products`
                   : `${formatPersianNumber(item.count, locale)} محصول`}
@@ -461,9 +461,9 @@ function PopularStylesBlock({
           <Link
             key={idx}
             href={item.href}
-            className="wm-gsap-card wm-card-surface group flex items-center gap-3.5 rounded-[20px] border border-[#E5E0D8] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C89B3C]/60 hover:shadow-[0_14px_30px_rgba(17,24,39,0.07)]"
+            className="wm-gsap-card wm-card-surface group flex items-center gap-3.5 rounded-[20px] border border-[var(--border)] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand-accent)]/60 hover:shadow-[0_14px_30px_rgba(17,24,39,0.07)]"
           >
-            <div className="h-[56px] w-[56px] shrink-0 overflow-hidden rounded-[16px] border border-[#E5E0D8] bg-[#F9F8F5] p-1">
+            <div className="h-[56px] w-[56px] shrink-0 overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--secondary)] p-1">
               {item.image?.src ? (
                 <img
                   src={item.image.src}
@@ -472,13 +472,13 @@ function PopularStylesBlock({
                   className="h-full w-full rounded-[11px] object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center rounded-[11px] text-[#C89B3C]">
+                <div className="flex h-full w-full items-center justify-center rounded-[11px] text-[var(--brand-accent)]">
                   <Sparkles className="h-5 w-5" />
                 </div>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <strong className="block text-[15px] font-extrabold text-[#111827] group-hover:text-[#9F7425]">
+              <strong className="block text-[15px] font-extrabold text-[var(--primary)] group-hover:text-[var(--brand-accent-dark)]">
                 {item.title}
               </strong>
               {item.subtitle && (
@@ -497,13 +497,13 @@ function PopularStylesBlock({
 function TrustIcon({ icon }: { icon: TrustItem['icon'] }) {
   switch (icon) {
     case 'truck':
-      return <Truck className="h-6 w-6 text-[#9F7425]" />;
+      return <Truck className="h-6 w-6 text-[var(--brand-accent-dark)]" />;
     case 'credit-card':
-      return <CreditCard className="h-6 w-6 text-[#9F7425]" />;
+      return <CreditCard className="h-6 w-6 text-[var(--brand-accent-dark)]" />;
     case 'headphones':
-      return <Headphones className="h-6 w-6 text-[#9F7425]" />;
+      return <Headphones className="h-6 w-6 text-[var(--brand-accent-dark)]" />;
     default:
-      return <ShieldCheck className="h-6 w-6 text-[#9F7425]" />;
+      return <ShieldCheck className="h-6 w-6 text-[var(--brand-accent-dark)]" />;
   }
 }
 
@@ -520,13 +520,13 @@ function TrustSectionBlock({
         {block.items.map((item, idx) => (
           <div
             key={idx}
-            className="wm-gsap-card wm-card-surface flex flex-col items-start gap-3 rounded-[20px] border border-[#E5E0D8] p-5 transition-colors hover:border-[#C89B3C]/55"
+            className="wm-gsap-card wm-card-surface flex flex-col items-start gap-3 rounded-[20px] border border-[var(--border)] p-5 transition-colors hover:border-[var(--brand-accent)]/55"
           >
-            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] border border-[#C89B3C]/25 bg-[#C89B3C]/10">
+            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent)]/10">
               <TrustIcon icon={item.icon} />
             </span>
             <div>
-              <strong className="block text-[14.5px] font-extrabold text-[#111827]">
+              <strong className="block text-[14.5px] font-extrabold text-[var(--primary)]">
                 {item.title}
               </strong>
               <small className="mt-1 block text-[12.5px] leading-relaxed text-[#6B7280]">
@@ -787,14 +787,15 @@ export function CmsBlocksRenderer({
   blocks: CmsBlock[];
   initialProducts?: AdaptedProduct[];
 }) {
-  const { locale, isEn, catalogProducts } = useStore();
+  const { site, locale, isEn, catalogProducts } = useStore();
   const resolvedProducts =
     initialProducts && initialProducts.length > 0 ? initialProducts : catalogProducts;
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const enableMotion = site?.settings?.enableMotion !== false;
 
   // Rich GSAP ScrollTrigger staggered section & card choreography
   useEffect(() => {
-    if (!rootRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!enableMotion || !rootRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
       const sections = gsap.utils.toArray<HTMLElement>('.wm-reveal-section');
       sections.forEach((section) => {
@@ -846,7 +847,7 @@ export function CmsBlocksRenderer({
       ScrollTrigger.refresh();
     }, rootRef);
     return () => ctx.revert();
-  }, [blocks]);
+  }, [blocks, enableMotion]);
 
   return (
     <div ref={rootRef}>
@@ -857,7 +858,7 @@ export function CmsBlocksRenderer({
               <HeroSlider
                 key={block.id}
                 slides={block.slides}
-                autoplayMs={block.autoplayMs}
+                autoplayMs={site?.settings?.heroAutoplayMs ?? block.autoplayMs}
               />
             );
 

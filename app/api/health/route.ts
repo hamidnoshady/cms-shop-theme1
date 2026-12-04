@@ -4,12 +4,18 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const cmsUrl = process.env.ESHOBE_CMS_URL?.trim() || '';
+  const siteDomain =
+    process.env.ESHOBE_SITE_DOMAIN?.trim() ||
+    process.env.ESHOBE_CMS_HOST?.trim() ||
+    'shop.localhost';
   return NextResponse.json(
     {
       status: 'ok',
-      service: 'eshobe-cms-storefront-theme',
+      theme: 'cms-shop-theme1',
+      contractVersion: 1,
+      proxiesApi: true,
       cmsMode: cmsUrl ? 'proxy' : 'mock',
-      cmsHost: process.env.ESHOBE_CMS_HOST?.trim() || 'shop.localhost',
+      siteDomain,
       timestamp: new Date().toISOString(),
     },
     {

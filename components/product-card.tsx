@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 
 export function ProductCard({ product }: { product: AdaptedProduct }) {
   const {
+    site,
     locale,
     isEn,
     addToCart,
@@ -20,6 +21,7 @@ export function ProductCard({ product }: { product: AdaptedProduct }) {
   } = useStore();
   const cardRef = useRef<HTMLElement | null>(null);
   const wishlisted = isWishlisted(product.id);
+  const enableMotion = site?.settings?.enableMotion !== false;
 
   const hasDiscount =
     product.compareAtPrice != null && product.compareAtPrice > product.price;
@@ -30,12 +32,12 @@ export function ProductCard({ product }: { product: AdaptedProduct }) {
       : 0);
 
   const handleEnter = () => {
-    if (!cardRef.current) return;
+    if (!enableMotion || !cardRef.current) return;
     gsap.to(cardRef.current, { y: -4, duration: 0.25, ease: 'power2.out' });
   };
 
   const handleLeave = () => {
-    if (!cardRef.current) return;
+    if (!enableMotion || !cardRef.current) return;
     gsap.to(cardRef.current, { y: 0, duration: 0.25, ease: 'power2.out' });
   };
 
@@ -44,7 +46,7 @@ export function ProductCard({ product }: { product: AdaptedProduct }) {
       ref={cardRef}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
-      className="wm-card-surface group relative flex h-full flex-col rounded-[22px] border border-[#E5E0D8] p-3.5 transition-colors hover:border-[#C89B3C]/55 hover:shadow-[0_18px_38px_rgba(17,24,39,0.08)]"
+      className="wm-card-surface group relative flex h-full flex-col rounded-[22px] border border-[var(--border)] p-3.5 transition-colors hover:border-[var(--brand-accent)]/55 hover:shadow-[0_18px_38px_rgba(17,24,39,0.08)]"
     >
       {/* Media Box — exact .wm-product-card__media */}
       <div className="wm-product-media-glow relative aspect-square w-full overflow-hidden rounded-[18px] border border-[#E5E0D8]/70">
@@ -143,14 +145,14 @@ export function ProductCard({ product }: { product: AdaptedProduct }) {
 
         <Link
           href={product.url}
-          className="line-clamp-2 min-h-[44px] text-[14px] font-extrabold leading-[1.6] text-[#111827] transition-colors hover:text-[#9F7425]"
+          className="line-clamp-2 min-h-[44px] text-[14px] font-extrabold leading-[1.6] text-[var(--primary)] transition-colors hover:text-[var(--brand-accent-dark)]"
         >
           {product.title}
         </Link>
 
-        {/* Price Block — Gold #9F7425 bold price matching original theme */}
+        {/* Price Block — Accent dark bold price driven by CMS theme token */}
         <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <span className="text-[15px] font-extrabold text-[#9F7425] tabular-nums">
+          <span className="text-[15px] font-extrabold text-[var(--brand-accent-dark)] tabular-nums">
             {formatPrice(product.price, product.currency, locale)}
           </span>
           {hasDiscount && (
@@ -167,7 +169,7 @@ export function ProductCard({ product }: { product: AdaptedProduct }) {
             variant="outline"
             disabled={!product.inStock}
             onClick={() => addToCart(product, 1, product.variants?.[0]?.label)}
-            className="h-10 w-full rounded-[14px] border-[#E5E0D8] bg-white text-[13px] font-extrabold text-[#111827] transition-all hover:border-[#C89B3C] hover:bg-[#C89B3C]/10 hover:text-[#9F7425]"
+            className="h-10 w-full rounded-[14px] border-[var(--border)] bg-white text-[13px] font-extrabold text-[var(--primary)] transition-all hover:border-[var(--brand-accent)] hover:bg-[var(--brand-accent)]/10 hover:text-[var(--brand-accent-dark)]"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>

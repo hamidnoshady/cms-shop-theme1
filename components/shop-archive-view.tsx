@@ -37,8 +37,12 @@ export function ShopArchiveView({
 }: {
   initialProducts: AdaptedProduct[];
 }) {
-  const { catalogProducts, isEn, locale, dir } = useStore();
+  const { site, catalogProducts, isEn, locale, dir } = useStore();
   const searchParams = useSearchParams();
+  const gridColsClass =
+    site?.settings?.productsPerRow === '4'
+      ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3';
 
   const allProducts = catalogProducts.length > 0 ? catalogProducts : initialProducts;
 
@@ -531,7 +535,7 @@ export function ShopArchiveView({
           )}
 
           {isFiltering ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={gridColsClass}>
               {Array.from({ length: Math.min(6, Math.max(3, filteredProducts.length || 6)) }).map((_, idx) => (
                 <ProductCardSkeleton key={idx} />
               ))}
@@ -556,7 +560,7 @@ export function ShopArchiveView({
               </Button>
             </div>
           ) : (
-            <div ref={gridRef} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div ref={gridRef} className={gridColsClass}>
               {filteredProducts.map((product) => (
                 <div key={product.id} className="wm-shop-card">
                   <ProductCard product={product} />

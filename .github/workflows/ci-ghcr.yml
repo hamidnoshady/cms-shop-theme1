@@ -1,7 +1,8 @@
 name: CI & GHCR Build
 
-# Runs TypeScript checks, Eshobe CMS adapter unit tests, Next.js standalone build,
-# Docker container smoke tests, and publishes multi-arch images to GitHub Container Registry (GHCR).
+# Runs manifest validation, TypeScript checks, Eshobe CMS adapter unit tests,
+# Next.js standalone build, Docker container smoke tests, multi-arch GHCR publish,
+# and signed artifact registration with Eshobe CMS (when CI secrets are configured).
 
 on:
   push:
@@ -30,7 +31,7 @@ env:
 
 jobs:
   test:
-    name: Typecheck, Test & Build
+    name: Manifest, Typecheck, Test & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -51,6 +52,18 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
+      - name: Verify eshobe.theme.json manifest exists and is valid JSON
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const raw = fs.readFileSync('eshobe.theme.json', 'utf8');
+            const m = JSON.parse(raw);
+            if (!m.key || !m.name || m.contractVersion !== 1) throw new Error('Invalid core manifest fields');
+            if (!m.build || !m.build.healthCheckPath || !m.build.healthCheckPath.startsWith('/')) throw new Error('Invalid build.healthCheckPath');
+            if (!m.deployment || m.deployment.strategy !== 'registry_image' || m.deployment.registryProvider !== 'ghcr') throw new Error('Invalid deployment config');
+            console.log('eshobe.theme.json validated:', m.key, '->' , m.deployment.registryImageRepository);
+          "
+
       - name: TypeScript typecheck
         run: npm run lint
 
@@ -70,7 +83,7 @@ jobs:
         run: npm run build
 
   docker:
-    name: Docker Smoke Test & Push GHCR
+    name: Docker Smoke Test, Push GHCR & Register Artifact
     needs: [test]
     runs-on: ubuntu-latest
     permissions:
@@ -112,6 +125,7 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long,prefix=
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '' }}
@@ -131,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name eshobe-smoke -p 3000:3000 \
-            -e ESHOBE_CMS_HOST=shop.localhost \
+            -e ESHOBE_SITE_DOMAIN=shop.localhost \
             eshobe-storefront:smoke
 
           cleanup() {
@@ -170,6 +184,8 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
+          provenance: true
+          sbom: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -182,3 +198,39 @@ jobs:
           subject-name: ${{ steps.repo.outputs.image_name }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+
+      - name: Register GHCR image artifact with Eshobe CMS
+        if: github.event_name != 'pull_request'
+        env:
+          ESHOBE_CMS_URL: ${{ secrets.ESHOBE_CMS_URL }}
+          ESHOBE_THEME_ARTIFACT_SECRET: ${{ secrets.ESHOBE_THEME_ARTIFACT_SECRET }}
+          ESHOBE_THEME_PACKAGE_ID: ${{ secrets.ESHOBE_THEME_PACKAGE_ID }}
+          IMAGE: ${{ steps.repo.outputs.image_name }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ESHOBE_CMS_URL}" ] || [ -z "${ESHOBE_THEME_ARTIFACT_SECRET}" ] || [ -z "${ESHOBE_THEME_PACKAGE_ID}" ]; then
+            echo "Skipping CMS artifact callback: configure ESHOBE_CMS_URL, ESHOBE_THEME_ARTIFACT_SECRET, and ESHOBE_THEME_PACKAGE_ID repository secrets to enable automatic registration."
+            exit 0
+          fi
+
+          CMS_ORIGIN="${ESHOBE_CMS_URL%/}"
+          body=$(jq -cn \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg ref "$GITHUB_REF_NAME" \
+            --arg commit "$GITHUB_SHA" \
+            --arg image "$IMAGE" \
+            --arg digest "$DIGEST" \
+            --arg runId "$GITHUB_RUN_ID" \
+            --arg runUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{repository:$repository, ref:$ref, commit:$commit, registry:"ghcr", image:$image, tag:$commit, digest:$digest, workflowRunId:$runId, workflowRunUrl:$runUrl, platform:"linux/amd64", provenanceAvailable:true, sbomAvailable:true}')
+
+          sig="sha256=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$ESHOBE_THEME_ARTIFACT_SECRET" -hex | sed 's/^.*= //')"
+
+          curl --fail-with-body -sS -X POST \
+            -H 'content-type: application/json' \
+            -H "x-eshobe-signature-256: $sig" \
+            --data-binary "$body" \
+            "${CMS_ORIGIN}/api/platform/theme-packages/${ESHOBE_THEME_PACKAGE_ID}/artifacts"
+          echo ""
+          echo "Registered artifact ${IMAGE}@${DIGEST} with Eshobe CMS."

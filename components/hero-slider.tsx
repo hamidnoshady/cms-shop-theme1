@@ -16,7 +16,7 @@ export function HeroSlider({
   slides: HeroSlideItem[];
   autoplayMs?: number;
 }) {
-  const { isEn, dir, locale } = useStore();
+  const { site, isEn, dir, locale } = useStore();
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [manualPaused, setManualPaused] = useState(false);
@@ -31,6 +31,11 @@ export function HeroSlider({
   const count = slides.length;
   const activeSlide = slides[activeIndex] || slides[0];
   const isPaused = manualPaused || hoverPaused;
+  const enableMotion = site?.settings?.enableMotion !== false;
+  const effectiveAutoplayMs =
+    typeof site?.settings?.heroAutoplayMs === 'number'
+      ? site.settings.heroAutoplayMs
+      : autoplayMs;
 
   const goToSlide = useCallback(
     (nextIndex: number, direction: 1 | -1) => {
@@ -54,7 +59,7 @@ export function HeroSlider({
 
   // Directional GSAP slide transition + staggered text & visual reveal
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!enableMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const xSign = (dir === 'rtl' ? -1 : 1) * slideDir;
 
     const ctx = gsap.context(() => {
@@ -90,11 +95,11 @@ export function HeroSlider({
     });
 
     return () => ctx.revert();
-  }, [activeIndex, slideDir, dir]);
+  }, [activeIndex, slideDir, dir, enableMotion]);
 
-  // Reliable auto-play timer + synced GSAP bottom gold progress bar
+  // Reliable auto-play timer + synced GSAP bottom accent progress bar
   useEffect(() => {
-    if (count <= 1 || !autoplayMs) return;
+    if (count <= 1 || !effectiveAutoplayMs) return;
 
     progressTweenRef.current?.kill();
 
@@ -108,7 +113,7 @@ export function HeroSlider({
         { scaleX: 0 },
         {
           scaleX: 1,
-          duration: autoplayMs / 1000,
+          duration: effectiveAutoplayMs / 1000,
           ease: 'none',
         },
       );
@@ -117,13 +122,13 @@ export function HeroSlider({
     const timerId = window.setTimeout(() => {
       setSlideDir(1);
       setActiveIndex((prev) => (prev + 1) % count);
-    }, autoplayMs);
+    }, effectiveAutoplayMs);
 
     return () => {
       window.clearTimeout(timerId);
       progressTweenRef.current?.kill();
     };
-  }, [activeIndex, isPaused, count, autoplayMs]);
+  }, [activeIndex, isPaused, count, effectiveAutoplayMs]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -150,15 +155,15 @@ export function HeroSlider({
     <section
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="wm-hero-surface relative mt-4 overflow-hidden rounded-[28px] border border-[#E5E0D8]"
+      className="wm-hero-surface relative mt-4 overflow-hidden rounded-[28px] border border-[var(--border)]"
       aria-label={isEn ? 'Featured Slider' : 'اسلایدر ویژه'}
       aria-roledescription="carousel"
       data-active-slide={activeIndex}
     >
-      {/* Subtle decorative gold glow */}
+      {/* Subtle decorative accent glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-12 -start-12 h-52 w-52 rounded-full bg-[#C89B3C]/12 blur-3xl"
+        className="pointer-events-none absolute -top-12 -start-12 h-52 w-52 rounded-full bg-[var(--brand-accent)]/12 blur-3xl"
       />
 
       {/* Slide Stage — hover pauses autoplay only on slide content/media, never blocking nav controls */}
@@ -170,12 +175,12 @@ export function HeroSlider({
         {/* Text Content Column (Right in RTL, Left in LTR) */}
         <div ref={slideContentRef} key={`text-${activeSlide.id}`} className="space-y-4 lg:col-span-6">
           {activeSlide.eyebrow && (
-            <span className="inline-flex items-center rounded-full border border-[#C89B3C]/30 bg-[#C89B3C]/12 px-3.5 py-1 text-[12px] font-extrabold text-[#9F7425]">
+            <span className="inline-flex items-center rounded-full border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/12 px-3.5 py-1 text-[12px] font-extrabold text-[var(--brand-accent-dark)]">
               {activeSlide.eyebrow}
             </span>
           )}
 
-          <h1 className="text-[28px] font-extrabold leading-[1.35] tracking-tight text-[#111827] sm:text-[36px] lg:text-[44px]">
+          <h1 className="wm-hero-title font-extrabold leading-[1.35] tracking-tight">
             {activeSlide.title}
           </h1>
 
@@ -248,8 +253,8 @@ export function HeroSlider({
                     aria-label={isEn ? `Go to slide ${idx + 1}` : `اسلاید ${idx + 1}`}
                     className={`h-[9px] cursor-pointer rounded-full transition-all duration-300 ${
                       active
-                        ? 'w-8 bg-[#C89B3C]'
-                        : 'w-[9px] bg-[#E5E0D8] hover:bg-[#C89B3C]/60'
+                        ? 'w-8 bg-[var(--brand-accent)]'
+                        : 'w-[9px] bg-[var(--border)] hover:bg-[var(--brand-accent)]/60'
                     }`}
                   />
                 );
@@ -273,7 +278,7 @@ export function HeroSlider({
                     ? 'Pause autoplay'
                     : 'توقف پخش خودکار'
               }
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-[#F9F8F5] text-[#6B7280] transition-colors hover:border-[#C89B3C] hover:text-[#9F7425]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[#6B7280] transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent-dark)]"
             >
               {manualPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
@@ -281,7 +286,7 @@ export function HeroSlider({
               type="button"
               onClick={goPrev}
               aria-label={isEn ? 'Previous slide' : 'اسلاید قبلی'}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-white text-[#111827] shadow-xs transition-all hover:border-[#C89B3C] hover:bg-[#F9F8F5] hover:text-[#9F7425] active:scale-95"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--primary)] shadow-xs transition-all hover:border-[var(--brand-accent)] hover:bg-[var(--secondary)] hover:text-[var(--brand-accent-dark)] active:scale-95"
             >
               {dir === 'rtl' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </button>
@@ -289,7 +294,7 @@ export function HeroSlider({
               type="button"
               onClick={goNext}
               aria-label={isEn ? 'Next slide' : 'اسلاید بعدی'}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-white text-[#111827] shadow-xs transition-all hover:border-[#C89B3C] hover:bg-[#F9F8F5] hover:text-[#9F7425] active:scale-95"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--primary)] shadow-xs transition-all hover:border-[var(--brand-accent)] hover:bg-[var(--secondary)] hover:text-[var(--brand-accent-dark)] active:scale-95"
             >
               {dir === 'rtl' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
@@ -297,15 +302,15 @@ export function HeroSlider({
         </div>
       )}
 
-      {/* Signature 3px bottom gold progress bar (.wm-home-hero__progress) */}
-      {count > 1 && autoplayMs > 0 && (
+      {/* Signature 3px bottom accent progress bar (.wm-home-hero__progress) */}
+      {count > 1 && effectiveAutoplayMs > 0 && (
         <div
-          className="absolute inset-x-0 bottom-0 h-[3px] bg-[#E5E0D8]/50"
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--border)]/50"
           aria-hidden="true"
         >
           <span
             ref={progressBarRef}
-            className={`block h-full w-full bg-gradient-to-r from-[#C89B3C] to-[#9F7425] ${
+            className={`block h-full w-full bg-gradient-to-r from-[var(--brand-accent)] to-[var(--brand-accent-dark)] ${
               dir === 'rtl' ? 'origin-right' : 'origin-left'
             }`}
           />

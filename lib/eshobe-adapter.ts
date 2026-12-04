@@ -5,7 +5,12 @@ import type {
   CmsLink,
   MediaAsset,
   MegaMenuConfig,
+  NavItem,
   ProductVariant,
+  ResponsiveFontSizeResolved,
+  SeoMeta,
+  SiteBranding,
+  SiteRuntimeSettings,
   SiteThemeTokens,
   TrustItem,
 } from './eshobe-types';
@@ -312,8 +317,40 @@ export function adaptProduct(
     specs,
     variants: variants.length > 0 ? variants : undefined,
     publishedAt: doc.publishedAt ? String(doc.publishedAt) : undefined,
+    updatedAt: doc.updatedAt ? String(doc.updatedAt) : undefined,
+    seo: parseDocSeoFields(doc, origin),
     url: `/products/${encodeURIComponent(slug)}`,
   };
+}
+
+function parseDocSeoFields(
+  doc: Record<string, unknown> | null | undefined,
+  origin = '',
+): SeoMeta | undefined {
+  if (!doc || typeof doc !== 'object') return undefined;
+  const raw =
+    (doc.meta && typeof doc.meta === 'object' ? (doc.meta as Record<string, unknown>) : null) ||
+    (doc.seo && typeof doc.seo === 'object' ? (doc.seo as Record<string, unknown>) : null);
+  if (!raw) return undefined;
+  const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : undefined;
+  const description =
+    typeof raw.description === 'string' && raw.description.trim()
+      ? raw.description.trim()
+      : undefined;
+  const image = resolveMediaUrl(raw.image || raw.ogImage, origin);
+  const noIndex = Boolean(raw.noIndex || raw.noindex);
+  const keywords = Array.isArray(raw.keywords)
+    ? raw.keywords.map(String).filter(Boolean)
+    : typeof raw.keywords === 'string' && raw.keywords.trim()
+      ? raw.keywords
+          .split(/[,،]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+  if (!title && !description && !image && !noIndex && (!keywords || keywords.length === 0)) {
+    return undefined;
+  }
+  return { title, description, image, noIndex, keywords };
 }
 
 export function adaptLayout(
@@ -737,29 +774,97 @@ export function adaptLayout(
   return { blocks, unsupportedBlocks };
 }
 
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+export function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && HEX_COLOR_RE.test(value.trim());
+}
+
+function expandHex(hex: string): [number, number, number] {
+  const clean = hex.trim().slice(1);
+  if (clean.length === 3) {
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16),
+    ];
+  }
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+export function darkenHex(hex: string, amount = 0.22): string {
+  if (!isHexColor(hex)) return hex;
+  const [r, g, b] = expandHex(hex);
+  const f = Math.max(0, Math.min(1, 1 - amount));
+  const toHex = (n: number) => Math.round(n * f).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function readableOn(hex: string): string {
+  if (!isHexColor(hex)) return '#FFFFFF';
+  const [r, g, b] = expandHex(hex).map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.179 ? '#111827' : '#FFFFFF';
+}
+
 export function themeToCssVars(theme?: SiteThemeTokens): Record<string, string> {
   if (!theme) return {};
   const vars: Record<string, string> = {};
-  if (theme.primary) vars['--primary'] = theme.primary;
-  if (theme.accent) {
-    vars['--brand-accent'] = theme.accent;
-    vars['--ring'] = theme.accent;
+  if (isHexColor(theme.primary)) {
+    const p = theme.primary.trim();
+    vars['--primary'] = p;
+    vars['--wm-color-primary'] = p;
+    vars['--primary-foreground'] = readableOn(p);
   }
-  if (theme.accentDark) vars['--brand-accent-dark'] = theme.accentDark;
-  if (theme.background) vars['--background'] = theme.background;
-  if (theme.foreground) {
-    vars['--foreground'] = theme.foreground;
-    vars['--card-foreground'] = theme.foreground;
+  if (isHexColor(theme.accent)) {
+    const a = theme.accent.trim();
+    const dark = isHexColor(theme.accentDark) ? theme.accentDark.trim() : darkenHex(a, 0.22);
+    vars['--brand-accent'] = a;
+    vars['--wm-color-accent'] = a;
+    vars['--brand-accent-dark'] = dark;
+    vars['--wm-color-accent-dark'] = dark;
+    vars['--ring'] = a;
+  } else if (isHexColor(theme.accentDark)) {
+    const dark = theme.accentDark.trim();
+    vars['--brand-accent-dark'] = dark;
+    vars['--wm-color-accent-dark'] = dark;
   }
-  if (theme.surface) {
-    vars['--card'] = theme.surface;
-    vars['--popover'] = theme.surface;
+  if (isHexColor(theme.background)) {
+    const bg = theme.background.trim();
+    vars['--background'] = bg;
+    vars['--wm-color-bg'] = bg;
   }
-  if (theme.soft) {
-    vars['--secondary'] = theme.soft;
-    vars['--muted'] = theme.soft;
+  if (isHexColor(theme.foreground)) {
+    const fg = theme.foreground.trim();
+    vars['--foreground'] = fg;
+    vars['--card-foreground'] = fg;
+    vars['--wm-color-text'] = fg;
   }
-  if (theme.border) vars['--border'] = theme.border;
+  if (isHexColor(theme.surface)) {
+    const s = theme.surface.trim();
+    vars['--card'] = s;
+    vars['--popover'] = s;
+    vars['--wm-color-surface'] = s;
+  }
+  if (isHexColor(theme.soft)) {
+    const soft = theme.soft.trim();
+    vars['--secondary'] = soft;
+    vars['--muted'] = soft;
+    vars['--wm-color-soft'] = soft;
+  }
+  if (isHexColor(theme.border)) {
+    const b = theme.border.trim();
+    vars['--border'] = b;
+    vars['--input'] = b;
+    vars['--wm-color-border'] = b;
+  }
   const radiusMap: Record<string, string> = {
     none: '0rem',
     sm: '0.5rem',
@@ -767,10 +872,195 @@ export function themeToCssVars(theme?: SiteThemeTokens): Record<string, string> 
     lg: '1.125rem',
     full: '1.5rem',
   };
-  if (theme.radius && radiusMap[theme.radius]) {
-    vars['--radius'] = radiusMap[theme.radius];
+  if (typeof theme.radius === 'string') {
+    const r = theme.radius.trim();
+    if (radiusMap[r]) {
+      vars['--radius'] = radiusMap[r];
+    } else if (/^\d{1,3}(?:\.\d{1,3})?(?:px|rem)$/.test(r)) {
+      vars['--radius'] = r;
+    }
+  }
+  if (typeof theme.lineHeight === 'number' && Number.isFinite(theme.lineHeight)) {
+    const clamped = Math.max(1.4, Math.min(2.4, theme.lineHeight));
+    vars['--line-height'] = String(Number(clamped.toFixed(2)));
   }
   return vars;
+}
+
+const ALLOWED_FONT_LOCALES = new Set(['fa', 'en']);
+
+function emitResponsiveFontCss(
+  cssVar: string,
+  spec: ResponsiveFontSizeResolved | undefined,
+  minPx: number,
+  maxPx: number,
+): string {
+  if (!spec || typeof spec.desktop !== 'number' || !Number.isFinite(spec.desktop)) return '';
+  const clamp = (n: number) => `${Math.max(minPx, Math.min(maxPx, Math.round(n * 10) / 10))}px`;
+  const desktop = clamp(spec.desktop);
+  const tablet = clamp(spec.tablet ?? spec.desktop);
+  const mobile = clamp(spec.mobile ?? spec.tablet ?? spec.desktop);
+
+  const chunks: string[] = [`:root{${cssVar}:${desktop};}`];
+  if (tablet !== desktop) {
+    chunks.push(`@media (max-width:1023px){:root{${cssVar}:${tablet};}}`);
+  }
+  if (mobile !== tablet) {
+    chunks.push(`@media (max-width:767px){:root{${cssVar}:${mobile};}}`);
+  }
+
+  if (spec.locales && typeof spec.locales === 'object') {
+    for (const [loc, overrides] of Object.entries(spec.locales)) {
+      if (!ALLOWED_FONT_LOCALES.has(loc) || !overrides || typeof overrides !== 'object') continue;
+      const ld = overrides.desktop != null ? clamp(overrides.desktop) : desktop;
+      const lt = overrides.tablet != null ? clamp(overrides.tablet) : ld;
+      const lm = overrides.mobile != null ? clamp(overrides.mobile) : lt;
+      chunks.push(`:root[lang="${loc}"]{${cssVar}:${ld};}`);
+      chunks.push(`@media (max-width:1023px){:root[lang="${loc}"]{${cssVar}:${lt};}}`);
+      chunks.push(`@media (max-width:767px){:root[lang="${loc}"]{${cssVar}:${lm};}}`);
+    }
+  }
+  return chunks.join('\n');
+}
+
+/**
+ * Generates validated, injection-safe runtime CSS for Eshobe CMS design tokens
+ * and responsive typography settings. Safe to embed inside `<style>` on SSR and client.
+ */
+export function buildThemeCss(
+  theme?: SiteThemeTokens,
+  settings?: Partial<SiteRuntimeSettings>,
+): string {
+  const vars = themeToCssVars(theme);
+  const decls = Object.entries(vars)
+    .map(([k, v]) => `${k}:${v};`)
+    .join('');
+
+  const rules: string[] = [];
+  if (decls) {
+    rules.push(`:root{${decls}}`);
+  }
+  const titleCss = emitResponsiveFontCss('--font-size-title', settings?.fontSizeTitle, 20, 64);
+  if (titleCss) rules.push(titleCss);
+  const bodyCss = emitResponsiveFontCss('--font-size-body', settings?.fontSizeBody, 12, 22);
+  if (bodyCss) rules.push(bodyCss);
+
+  return rules.join('\n');
+}
+
+function parseResponsiveFontSetting(
+  raw: unknown,
+  fallback: ResponsiveFontSizeResolved,
+  minPx: number,
+  maxPx: number,
+): ResponsiveFontSizeResolved {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  const r = raw as Record<string, unknown>;
+  const clamp = (v: unknown, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(minPx, Math.min(maxPx, v)) : fb;
+
+  const desktop = clamp(r.desktop, fallback.desktop);
+  const tablet = clamp(r.tablet, fallback.tablet ?? desktop);
+  const mobile = clamp(r.mobile, fallback.mobile ?? tablet);
+  const out: ResponsiveFontSizeResolved = { desktop, tablet, mobile, unit: 'px' };
+
+  if (r.locales && typeof r.locales === 'object' && !Array.isArray(r.locales)) {
+    const locOut: Record<string, { desktop?: number; tablet?: number; mobile?: number }> = {};
+    for (const [loc, val] of Object.entries(r.locales as Record<string, unknown>)) {
+      if (!ALLOWED_FONT_LOCALES.has(loc) || !val || typeof val !== 'object') continue;
+      const lv = val as Record<string, unknown>;
+      const entry: { desktop?: number; tablet?: number; mobile?: number } = {};
+      if (typeof lv.desktop === 'number' && Number.isFinite(lv.desktop)) {
+        entry.desktop = clamp(lv.desktop, desktop);
+      }
+      if (typeof lv.tablet === 'number' && Number.isFinite(lv.tablet)) {
+        entry.tablet = clamp(lv.tablet, tablet);
+      }
+      if (typeof lv.mobile === 'number' && Number.isFinite(lv.mobile)) {
+        entry.mobile = clamp(lv.mobile, mobile);
+      }
+      if (Object.keys(entry).length > 0) locOut[loc] = entry;
+    }
+    if (Object.keys(locOut).length > 0) out.locales = locOut;
+  }
+  return out;
+}
+
+export function adaptRuntimeSettings(descriptor: Record<string, unknown>): SiteRuntimeSettings {
+  const runtime = (descriptor.themeRuntime || {}) as Record<string, unknown>;
+  const raw = (
+    runtime.settings && typeof runtime.settings === 'object'
+      ? runtime.settings
+      : descriptor.settings && typeof descriptor.settings === 'object'
+        ? descriptor.settings
+        : {}
+  ) as Record<string, unknown>;
+
+  const heroMsRaw = typeof raw.heroAutoplayMs === 'number' && Number.isFinite(raw.heroAutoplayMs)
+    ? Math.max(0, Math.min(15000, Math.round(raw.heroAutoplayMs)))
+    : 5000;
+
+  return {
+    fontSizeTitle: parseResponsiveFontSetting(
+      raw.fontSizeTitle,
+      { desktop: 44, tablet: 36, mobile: 28, unit: 'px' },
+      20,
+      64,
+    ),
+    fontSizeBody: parseResponsiveFontSetting(
+      raw.fontSizeBody,
+      { desktop: 15, tablet: 15, mobile: 14, unit: 'px' },
+      12,
+      22,
+    ),
+    showTopbar: typeof raw.showTopbar === 'boolean' ? raw.showTopbar : true,
+    topbarAnnouncement: typeof raw.topbarAnnouncement === 'string' ? raw.topbarAnnouncement.trim() : '',
+    stickyHeader: typeof raw.stickyHeader === 'boolean' ? raw.stickyHeader : true,
+    productsPerRow: raw.productsPerRow === '4' ? '4' : '3',
+    showTrustSeals: typeof raw.showTrustSeals === 'boolean' ? raw.showTrustSeals : true,
+    footerGuaranteeText: typeof raw.footerGuaranteeText === 'string' ? raw.footerGuaranteeText.trim() : '',
+    enableMotion: typeof raw.enableMotion === 'boolean' ? raw.enableMotion : true,
+    heroAutoplayMs: heroMsRaw,
+    raw,
+  };
+}
+
+export function adaptBranding(
+  descriptor: Record<string, unknown>,
+  mediaOrigin: string,
+  fallbackName: string,
+  fallbackTagline: string,
+): SiteBranding {
+  const b = (descriptor.branding && typeof descriptor.branding === 'object'
+    ? descriptor.branding
+    : {}) as Record<string, unknown>;
+
+  const displayName = String(
+    b.displayName || b.displayNameFa || descriptor.name || fallbackName,
+  ).trim();
+  const shortName = typeof b.shortName === 'string' && b.shortName.trim() ? b.shortName.trim() : undefined;
+  const tagline = String(b.tagline || descriptor.description || fallbackTagline).trim();
+
+  const primaryLogo = resolveMediaUrl(b.primaryLogo || b.logo, mediaOrigin);
+  const compactLogo = resolveMediaUrl(b.compactLogo || b.logoCompact, mediaOrigin) || primaryLogo;
+  const homeLogo = resolveMediaUrl(b.homeLogo, mediaOrigin) || primaryLogo;
+  const lightLogo = resolveMediaUrl(b.lightLogo, mediaOrigin);
+  const darkLogo = resolveMediaUrl(b.darkLogo, mediaOrigin);
+  const favicon = resolveMediaUrl(b.favicon, mediaOrigin);
+  const socialImage = resolveMediaUrl(b.socialImage || b.defaultOgImage, mediaOrigin);
+
+  return {
+    displayName,
+    shortName,
+    tagline,
+    primaryLogo,
+    compactLogo,
+    homeLogo,
+    lightLogo,
+    darkLogo,
+    favicon,
+    socialImage,
+  };
 }
 
 export function buildProductSearchParams(opts: {
@@ -890,24 +1180,38 @@ export function adaptSiteBootstrap(
   descriptor: Record<string, unknown>,
   homePage: Record<string, unknown> | null,
   allPages: Array<Record<string, unknown>>,
-  opts: { host?: string; base?: string; locale?: string },
+  opts: {
+    host?: string;
+    base?: string;
+    locale?: string;
+    headerNav?: NavItem[];
+    footerNav?: NavItem[];
+  },
 ): AdaptedSite {
   const locale = opts.locale || String(descriptor.defaultLocale || 'fa');
   const isEn = /^en/i.test(locale);
   const media = (descriptor.media || {}) as Record<string, unknown>;
   const mediaOrigin = String(media.origin || opts.base || '');
   const storeRaw = (descriptor.store || {}) as Record<string, unknown>;
-  const name = String(descriptor.name || (isEn ? 'Eshobe Store' : 'فروشگاه اشوبه'));
-  const description = String(
-    descriptor.description ||
-      (isEn
-        ? 'Curated timepieces, leather & signature gifts powered by Eshobe CMS.'
-        : 'مجموعه‌ای منتخب از ساعت‌ها، چرم دست‌دوز و هدایای اصیل با مدیریت Eshobe CMS.'),
-  );
+  const fallbackName = isEn ? 'Eshobe Store' : 'فروشگاه اشوبه';
+  const fallbackDescription = isEn
+    ? 'Curated timepieces, leather & signature gifts powered by Eshobe CMS.'
+    : 'مجموعه‌ای منتخب از ساعت‌ها، چرم دست‌دوز و هدایای اصیل با مدیریت Eshobe CMS.';
 
-  const nav =
+  const branding = adaptBranding(descriptor, mediaOrigin, fallbackName, fallbackDescription);
+  const settings = adaptRuntimeSettings(descriptor);
+  const runtime = (descriptor.themeRuntime || {}) as Record<string, unknown>;
+  const bindings =
+    runtime.bindings && typeof runtime.bindings === 'object'
+      ? (runtime.bindings as Record<string, unknown>)
+      : {};
+
+  const name = branding.displayName || fallbackName;
+  const description = branding.tagline || fallbackDescription;
+
+  const pageDerivedNav: NavItem[] =
     allPages.length > 0
-      ? allPages.slice(0, 5).map((p) => {
+      ? allPages.slice(0, 6).map((p) => {
           const slug = String(p.slug || '');
           const href =
             slug === 'home'
@@ -928,14 +1232,65 @@ export function adaptSiteBootstrap(
           { label: isEn ? 'Contact' : 'تماس با ما', href: '/contact' },
         ];
 
+  const nav = opts.headerNav && opts.headerNav.length > 0 ? opts.headerNav : pageDerivedNav;
+
+  const defaultFooterLinks: NavItem[] = [
+    { label: isEn ? 'Shop' : 'فروشگاه', href: '/shop' },
+    { label: isEn ? 'Discounts' : 'تخفیف‌ها', href: '/shop?on_sale=1' },
+    { label: isEn ? 'Wishlist' : 'علاقه‌مندی‌ها', href: '/wishlist' },
+    { label: isEn ? 'About Us' : 'درباره ما', href: '/about' },
+    { label: isEn ? 'Contact' : 'تماس با ما', href: '/contact' },
+  ];
+  const footerLinks =
+    opts.footerNav && opts.footerNav.length > 0 ? opts.footerNav : defaultFooterLinks;
+
+  const defaultTopbar = Array.isArray(descriptor.topbar)
+    ? descriptor.topbar.map(String)
+    : isEn
+      ? ['Authenticity Guarantee', 'Fast Dispatch', 'Secure Checkout', 'Pre-Purchase Support']
+      : ['ضمانت اصالت کالا', 'ارسال سریع', 'پرداخت امن', 'پشتیبانی قبل از خرید'];
+
+  const topbar = settings.topbarAnnouncement
+    ? [settings.topbarAnnouncement]
+    : defaultTopbar;
+
+  const guarantee =
+    settings.footerGuaranteeText ||
+    (isEn
+      ? '7-day return & authenticity guarantee after delivery'
+      : 'ضمانت بازگشت کالا تا ۷ روز پس از تحویل سفارش');
+
   const { blocks, unsupportedBlocks } = adaptLayout(
     Array.isArray(homePage?.layout) ? (homePage.layout as unknown[]) : [],
     (homePage?.hero as Record<string, unknown>) || null,
     { mediaOrigin },
   );
 
+  const rawTheme = (descriptor.theme || {}) as Record<string, unknown>;
+  const theme: SiteThemeTokens = {
+    primary: typeof rawTheme.primary === 'string' ? rawTheme.primary : undefined,
+    accent: typeof rawTheme.accent === 'string' ? rawTheme.accent : undefined,
+    accentDark: typeof rawTheme.accentDark === 'string' ? rawTheme.accentDark : undefined,
+    background: typeof rawTheme.background === 'string' ? rawTheme.background : undefined,
+    foreground: typeof rawTheme.foreground === 'string' ? rawTheme.foreground : undefined,
+    surface: typeof rawTheme.surface === 'string' ? rawTheme.surface : undefined,
+    soft: typeof rawTheme.soft === 'string' ? rawTheme.soft : undefined,
+    border: typeof rawTheme.border === 'string' ? rawTheme.border : undefined,
+    radius:
+      typeof rawTheme.radius === 'string'
+        ? rawTheme.radius
+        : typeof rawTheme.radius === 'number' && Number.isFinite(rawTheme.radius)
+          ? `${Math.max(0, Math.min(48, Math.round(rawTheme.radius)))}px`
+          : undefined,
+    lineHeight:
+      typeof rawTheme.lineHeight === 'number' && Number.isFinite(rawTheme.lineHeight)
+        ? rawTheme.lineHeight
+        : undefined,
+  };
+
   return {
     contractVersion: typeof descriptor.contractVersion === 'number' ? descriptor.contractVersion : 1,
+    status: typeof descriptor.status === 'string' ? descriptor.status : 'active',
     host: opts.host || String(descriptor.domain || 'shop.localhost'),
     base: opts.base || '',
     locale,
@@ -944,37 +1299,29 @@ export function adaptSiteBootstrap(
       : ['fa', 'en'],
     defaultLocale: String(descriptor.defaultLocale || 'fa'),
     mediaOrigin,
+    branding,
+    settings,
+    bindings,
     store: {
       name,
       description,
       currency: String(storeRaw.currency || 'IRT'),
       paymentProvider: String(storeRaw.paymentProvider || 'bank'),
-      topbar: Array.isArray(descriptor.topbar)
-        ? descriptor.topbar.map(String)
-        : isEn
-          ? ['Authenticity Guarantee', 'Fast Dispatch', 'Secure Checkout', 'Pre-Purchase Support']
-          : ['ضمانت اصالت کالا', 'ارسال سریع', 'پرداخت امن', 'پشتیبانی قبل از خرید'],
+      topbar,
       nav,
       megaMenu: buildDefaultMegaMenu(isEn),
       footer: {
         title: name,
         description,
-        links: [
-          { label: isEn ? 'Shop' : 'فروشگاه', href: '/shop' },
-          { label: isEn ? 'Discounts' : 'تخفیف‌ها', href: '/shop?on_sale=1' },
-          { label: isEn ? 'Wishlist' : 'علاقه‌مندی‌ها', href: '/wishlist' },
-          { label: isEn ? 'About Us' : 'درباره ما', href: '/about' },
-          { label: isEn ? 'Contact' : 'تماس با ما', href: '/contact' },
-        ],
-        guarantee: isEn
-          ? '7-day return & authenticity guarantee after delivery'
-          : 'ضمانت بازگشت کالا تا ۷ روز پس از تحویل سفارش',
+        links: footerLinks,
+        guarantee,
         copyright: isEn
           ? `© ${new Date().getFullYear()} ${name}. Powered by Eshobe CMS.`
           : `© ${new Date().getFullYear()} ${name} — مدیریت‌شده با Eshobe CMS`,
       },
     },
-    theme: (descriptor.theme || {}) as SiteThemeTokens,
+    theme,
+    homeSeo: parseDocSeoFields(homePage, mediaOrigin),
     blocks,
     unsupportedBlocks,
   };

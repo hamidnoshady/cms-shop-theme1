@@ -42,19 +42,47 @@ export const SUPPORTED_BLOCKS = [
 export function getUpstreamCmsConfig() {
   return {
     url: (process.env.ESHOBE_CMS_URL || '').trim().replace(/\/+$/, ''),
-    host: (process.env.ESHOBE_CMS_HOST || '').trim(),
+    host: (process.env.ESHOBE_CMS_HOST || process.env.ESHOBE_SITE_DOMAIN || '').trim(),
+    apiKey: (process.env.ESHOBE_API_KEY || '').trim(),
+    siteDomain: (process.env.ESHOBE_SITE_DOMAIN || '').trim(),
   };
 }
 
+const DRAFT_SCOPED_COLLECTIONS = ['/api/pages', '/api/products', '/api/posts'];
+
 export async function proxyToEshobeCms(req: Request, pathnameWithSearch: string): Promise<Response | null> {
-  const { url, host } = getUpstreamCmsConfig();
+  const { url, host, apiKey, siteDomain } = getUpstreamCmsConfig();
   if (!url) return null;
 
   const target = new URL(pathnameWithSearch, url);
+
+  // Per Eshobe CMS THEME_API.md: a site API key can read drafts, so public reads
+  // against draft-enabled collections must filter published records explicitly.
+  if (
+    apiKey &&
+    req.method === 'GET' &&
+    DRAFT_SCOPED_COLLECTIONS.some((prefix) => target.pathname === prefix) &&
+    !target.searchParams.has('where[_status][equals]')
+  ) {
+    target.searchParams.set('where[_status][equals]', 'published');
+  }
+
   const headers: Record<string, string> = {
     Accept: req.headers.get('accept') || 'application/json',
-    Host: host || target.host,
   };
+
+  if (apiKey) {
+    // Deployed theme uses Bearer site API key with the CMS's own Host so Traefik/Coolify
+    // routes to the CMS instead of looping back into the theme container.
+    headers.Authorization = `Bearer ${apiKey}`;
+    if (siteDomain) {
+      headers['X-Forwarded-Host'] = siteDomain;
+    }
+  } else if (host) {
+    // Local dev against eshobe-cms without a site API key uses explicit tenant Host header.
+    headers.Host = host;
+  }
+
   const ct = req.headers.get('content-type');
   if (ct) headers['Content-Type'] = ct;
 
@@ -62,36 +90,57 @@ export async function proxyToEshobeCms(req: Request, pathnameWithSearch: string)
     method: req.method,
     headers,
     cache: 'no-store',
+    redirect: 'manual',
   };
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    init.body = await req.text();
+    init.body = await req.arrayBuffer();
   }
 
   const upstream = await fetch(target.toString(), init);
   const body = await upstream.arrayBuffer();
+  const outHeaders = new Headers();
+  const resType = upstream.headers.get('content-type');
+  if (resType) outHeaders.set('Content-Type', resType);
+  const location = upstream.headers.get('location');
+  if (location) outHeaders.set('Location', location);
+  const cacheControl = upstream.headers.get('cache-control');
+  outHeaders.set('Cache-Control', cacheControl || 'no-store');
+
   return new Response(body, {
     status: upstream.status,
-    headers: {
-      'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
+    headers: outHeaders,
   });
 }
 
 export function getMockDescriptor(locale = 'fa') {
   const isEn = /^en/i.test(locale);
+  const name = isEn ? 'Eshobe Store' : 'فروشگاه اشوبه';
+  const tagline = isEn
+    ? 'Curated timepieces, handcrafted leather & signature gifts — powered by Eshobe CMS.'
+    : 'مجموعه‌ای منتخب از ساعت‌ها، چرم دست‌دوز و هدایای اصیل با تجربه خرید تمیز، سریع و یکپارچه با Eshobe CMS.';
   return {
     contractVersion: 1,
-    name: isEn ? 'Eshobe Store' : 'فروشگاه اشوبه',
-    description: isEn
-      ? 'Curated timepieces, handcrafted leather & signature gifts — powered by Eshobe CMS.'
-      : 'مجموعه‌ای منتخب از ساعت‌ها، چرم دست‌دوز و هدایای اصیل با تجربه خرید تمیز، سریع و یکپارچه با Eshobe CMS.',
+    name,
+    description: tagline,
     domain: 'shop.localhost',
     type: 'store',
     status: 'active',
     availableLocales: ['fa', 'en'],
     defaultLocale: 'fa',
     blocks: SUPPORTED_BLOCKS,
+    branding: {
+      displayName: name,
+      displayNameFa: 'فروشگاه اشوبه',
+      shortName: isEn ? 'Eshobe' : 'اشوبه',
+      tagline,
+      primaryLogo: null,
+      compactLogo: null,
+      homeLogo: null,
+      lightLogo: null,
+      darkLogo: null,
+      favicon: null,
+      socialImage: null,
+    },
     topbar: isEn
       ? ['Authenticity Guarantee', 'Fast Dispatch', 'Secure Checkout', 'Pre-Purchase Support']
       : ['ضمانت اصالت کالا', 'ارسال سریع', 'پرداخت امن', 'پشتیبانی قبل از خرید'],
@@ -102,13 +151,35 @@ export function getMockDescriptor(locale = 'fa') {
     theme: {
       primary: '#111827',
       accent: '#C89B3C',
-      accentDark: '#9F7425',
       background: '#F6F5F2',
       foreground: '#1F2937',
       surface: '#FFFFFF',
       soft: '#F9F8F5',
       border: '#E5E0D8',
       radius: 'lg',
+      lineHeight: 1.9,
+    },
+    themeRuntime: {
+      theme: { key: 'cms-shop-theme1' },
+      package: { key: 'cms-shop-theme1' },
+      settingsVersion: 1,
+      settings: {
+        fontSizeTitle: { desktop: 44, tablet: 36, mobile: 28, unit: 'px' },
+        fontSizeBody: { desktop: 15, tablet: 15, mobile: 14, unit: 'px' },
+        showTopbar: true,
+        topbarAnnouncement: '',
+        stickyHeader: true,
+        productsPerRow: '3',
+        showTrustSeals: true,
+        footerGuaranteeText: '',
+        enableMotion: true,
+        heroAutoplayMs: 5000,
+      },
+      bindings: {
+        homePage: 'home',
+        aboutPage: 'about',
+        contactPage: 'contact',
+      },
     },
     media: {
       basePath: '/images',

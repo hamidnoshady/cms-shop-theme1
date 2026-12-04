@@ -35,11 +35,12 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     ESHOBE_CMS_URL="" \
+    ESHOBE_SITE_DOMAIN="shop.localhost" \
     ESHOBE_CMS_HOST="shop.localhost"
 
-LABEL org.opencontainers.image.title="eshobe-cms-storefront-theme" \
+LABEL org.opencontainers.image.title="cms-shop-theme1" \
       org.opencontainers.image.description="Persian-first RTL ecommerce storefront theme for hamidnoshady/eshobe-cms (Next.js + shadcn/ui + GSAP)" \
-      org.opencontainers.image.source="https://github.com/hamidnoshady/eshobe-cms"
+      org.opencontainers.image.source="https://github.com/hamidnoshady/cms-shop-theme1"
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs

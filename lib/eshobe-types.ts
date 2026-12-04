@@ -18,6 +18,14 @@ export interface ProductVariant {
   inStock?: boolean;
 }
 
+export interface SeoMeta {
+  title?: string;
+  description?: string;
+  image?: MediaAsset;
+  noIndex?: boolean;
+  keywords?: string[];
+}
+
 export interface AdaptedProduct {
   id: string;
   slug: string;
@@ -44,6 +52,8 @@ export interface AdaptedProduct {
   specs: ProductSpec[];
   variants?: ProductVariant[];
   publishedAt?: string;
+  updatedAt?: string;
+  seo?: SeoMeta;
   url: string;
 }
 
@@ -57,6 +67,42 @@ export interface SiteThemeTokens {
   soft?: string;
   border?: string;
   radius?: 'none' | 'sm' | 'md' | 'lg' | 'full' | string;
+  lineHeight?: number;
+}
+
+export interface ResponsiveFontSizeResolved {
+  desktop: number;
+  tablet?: number;
+  mobile?: number;
+  unit?: 'px';
+  locales?: Record<string, { desktop?: number; tablet?: number; mobile?: number }>;
+}
+
+export interface SiteBranding {
+  displayName: string;
+  shortName?: string;
+  tagline?: string;
+  primaryLogo?: MediaAsset;
+  compactLogo?: MediaAsset;
+  homeLogo?: MediaAsset;
+  lightLogo?: MediaAsset;
+  darkLogo?: MediaAsset;
+  favicon?: MediaAsset;
+  socialImage?: MediaAsset;
+}
+
+export interface SiteRuntimeSettings {
+  fontSizeTitle?: ResponsiveFontSizeResolved;
+  fontSizeBody?: ResponsiveFontSizeResolved;
+  showTopbar: boolean;
+  topbarAnnouncement: string;
+  stickyHeader: boolean;
+  productsPerRow: '3' | '4';
+  showTrustSeals: boolean;
+  footerGuaranteeText: string;
+  enableMotion: boolean;
+  heroAutoplayMs: number;
+  raw: Record<string, unknown>;
 }
 
 export interface NavItem {
@@ -84,12 +130,16 @@ export interface MegaMenuConfig {
 
 export interface AdaptedSite {
   contractVersion?: number;
+  status?: 'active' | 'suspended' | 'archived' | string;
   host: string;
   base: string;
   locale: LocaleCode;
   availableLocales: string[];
   defaultLocale: string;
   mediaOrigin: string;
+  branding: SiteBranding;
+  settings: SiteRuntimeSettings;
+  bindings: Record<string, unknown>;
   store: {
     name: string;
     description: string;
@@ -107,6 +157,7 @@ export interface AdaptedSite {
     };
   };
   theme: SiteThemeTokens;
+  homeSeo?: SeoMeta;
   blocks: CmsBlock[];
   unsupportedBlocks: string[];
 }

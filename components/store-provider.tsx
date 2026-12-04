@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { dirFor, themeToCssVars } from '@/lib/eshobe-adapter';
+import { buildThemeCss, dirFor } from '@/lib/eshobe-adapter';
 import { fetchProducts, fetchSiteBootstrap } from '@/lib/eshobe-client';
 import type { AdaptedProduct, AdaptedSite, CartItem, UserSession } from '@/lib/eshobe-types';
 
@@ -147,23 +147,55 @@ export function StoreProvider({
     }
   }, [user, hydrated]);
 
+  const initialBrandName = initialSite?.branding?.displayName || initialSite?.store?.name || '';
+
   useEffect(() => {
     const d = dirFor(locale);
     document.documentElement.setAttribute('dir', d);
     document.documentElement.setAttribute('lang', locale.split(/[-_]/)[0].toLowerCase());
-    if (site?.store?.name) {
-      document.title = site.store.name;
+    const brandTitle = site?.branding?.displayName || site?.store?.name;
+    if (brandTitle && initialBrandName && brandTitle !== initialBrandName) {
+      if (document.title.includes(initialBrandName)) {
+        document.title = document.title.replace(initialBrandName, brandTitle);
+      } else if (!document.title) {
+        document.title = brandTitle;
+      }
     }
-    const vars = themeToCssVars(site?.theme);
-    Object.entries(vars).forEach(([k, v]) => {
-      document.documentElement.style.setProperty(k, v);
-    });
-  }, [locale, site]);
+    const faviconSrc = site?.branding?.favicon?.src;
+    if (faviconSrc) {
+      let linkEl = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      if (!linkEl) {
+        linkEl = document.createElement('link');
+        linkEl.rel = 'icon';
+        document.head.appendChild(linkEl);
+      }
+      if (linkEl.href !== faviconSrc) {
+        linkEl.href = faviconSrc;
+      }
+    }
+    const css = buildThemeCss(site?.theme, site?.settings);
+    let styleEl = document.getElementById('eshobe-theme-css') as HTMLStyleElement | null;
+    if (css) {
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'eshobe-theme-css';
+        document.head.appendChild(styleEl);
+      }
+      if (styleEl.textContent !== css) {
+        styleEl.textContent = css;
+      }
+    } else if (styleEl) {
+      styleEl.textContent = '';
+    }
+  }, [locale, site, initialBrandName]);
 
   useEffect(() => {
-    if (locale === initialSite.locale && !base) return;
+    if (!hydrated) return;
     let cancelled = false;
-    setLoadingSite(true);
+    const isInitialLocaleMatch = locale === initialSite.locale && !base;
+    if (!isInitialLocaleMatch) {
+      setLoadingSite(true);
+    }
     fetchSiteBootstrap({ locale, base, host })
       .then((nextSite) => {
         if (cancelled) return;
@@ -179,7 +211,7 @@ export function StoreProvider({
         });
       })
       .catch(() => {
-        /* keep previous site if transient error */
+        /* keep SSR initial site if transient network error */
       })
       .finally(() => {
         if (!cancelled) setLoadingSite(false);
@@ -187,7 +219,7 @@ export function StoreProvider({
     return () => {
       cancelled = true;
     };
-  }, [locale, base, host, initialSite.locale]);
+  }, [hydrated, locale, base, host, initialSite.locale]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -215,6 +247,7 @@ export function StoreProvider({
     setLocaleState(next);
     try {
       localStorage.setItem(LOCALE_KEY, next);
+      document.cookie = `eshobe_locale=${encodeURIComponent(next)}; path=/; max-age=31536000; SameSite=Lax`;
     } catch {
       /* ignore */
     }

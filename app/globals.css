@@ -118,6 +118,9 @@
   --input: #E5E0D8;
   --ring: #C89B3C;
   --radius: 1.125rem;
+  --line-height: 1.9;
+  --font-size-title: 44px;
+  --font-size-body: 15px;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #1F2937;
   --sidebar-primary: #111827;
@@ -126,6 +129,19 @@
   --sidebar-accent-foreground: #111827;
   --sidebar-border: #E5E0D8;
   --sidebar-ring: #C89B3C;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --font-size-title: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --font-size-title: 28px;
+    --font-size-body: 14px;
+  }
 }
 
 html[dir="ltr"] {
@@ -139,14 +155,15 @@ html[dir="ltr"] {
   }
   html {
     color-scheme: light;
-    background-color: #F6F5F2;
+    background-color: var(--background);
   }
   body {
     @apply bg-background text-foreground antialiased;
-    background-color: #F6F5F2;
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-body-active);
-    font-size: 15px;
-    line-height: 1.85;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height);
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display-active);
@@ -155,8 +172,13 @@ html[dir="ltr"] {
   }
 }
 
+.wm-hero-title {
+  font-size: var(--font-size-title);
+  color: var(--primary);
+}
+
 .wm-search-mark {
-  background: rgba(200, 155, 60, 0.28);
+  background: color-mix(in srgb, var(--brand-accent) 28%, transparent);
   color: inherit;
   border-radius: 4px;
   padding: 0 2px;
@@ -176,7 +198,7 @@ html[dir="ltr"] {
   width: 42px;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-accent), rgba(200, 155, 60, 0.25));
+  background: linear-gradient(90deg, var(--brand-accent), color-mix(in srgb, var(--brand-accent) 25%, transparent));
 }
 
 .wm-gold-stripe {
@@ -184,41 +206,41 @@ html[dir="ltr"] {
 }
 
 .wm-cta-dark {
-  background: linear-gradient(135deg, #111827, #26364d);
-  color: #ffffff;
-  box-shadow: 0 12px 26px rgba(17, 24, 39, 0.16);
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 82%, #334155));
+  color: var(--primary-foreground);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 .wm-cta-dark:hover {
-  background: linear-gradient(135deg, #1a2438, #2f425d);
-  box-shadow: 0 16px 32px rgba(17, 24, 39, 0.22);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 90%, #1f2937), color-mix(in srgb, var(--primary) 72%, #334155));
+  box-shadow: 0 16px 32px color-mix(in srgb, var(--primary) 24%, transparent);
 }
 
 .wm-hero-surface {
   background:
-    radial-gradient(circle at 14% 22%, rgba(200, 155, 60, 0.13), transparent 36%),
-    linear-gradient(135deg, #ffffff 0%, #f9f8f5 100%);
+    radial-gradient(circle at 14% 22%, color-mix(in srgb, var(--brand-accent) 13%, transparent), transparent 36%),
+    linear-gradient(135deg, var(--card) 0%, var(--secondary) 100%);
   box-shadow: 0 16px 38px rgba(17, 24, 39, 0.06);
 }
 
 .wm-hero-visual-glow {
   background:
-    radial-gradient(circle at 50% 48%, rgba(200, 155, 60, 0.2), rgba(249, 248, 245, 0.92) 58%, #ffffff 100%);
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--brand-accent) 20%, transparent), color-mix(in srgb, var(--secondary) 92%, transparent) 58%, var(--card) 100%);
 }
 
 .wm-product-media-glow {
   background:
-    radial-gradient(circle at 50% 46%, rgba(200, 155, 60, 0.11), transparent 64%),
-    #ffffff;
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--brand-accent) 11%, transparent), transparent 64%),
+    var(--card);
 }
 
 .wm-card-surface {
-  background: linear-gradient(180deg, #ffffff 0%, rgba(249, 248, 245, 0.72) 100%);
+  background: linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--secondary) 72%, transparent) 100%);
   box-shadow: 0 10px 26px rgba(17, 24, 39, 0.045);
 }
 
 .wm-header-card {
-  background: rgba(246, 245, 242, 0.96);
+  background: color-mix(in srgb, var(--background) 96%, transparent);
   box-shadow: 0 14px 34px rgba(17, 24, 39, 0.06);
   backdrop-filter: blur(12px);
 }
