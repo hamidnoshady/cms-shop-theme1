@@ -1,0 +1,22 @@
+services:
+  storefront:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/hamidnoshady/eshobe-cms-storefront-theme:latest
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      # Point directly at your running hamidnoshady/eshobe-cms instance
+      # (e.g. http://host.docker.internal:3001 or http://cms:3000 on a shared Docker network).
+      # Leave empty to run with the built-in Payload 3 mock API.
+      ESHOBE_CMS_URL: "${ESHOBE_CMS_URL:-}"
+      ESHOBE_CMS_HOST: "${ESHOBE_CMS_HOST:-shop.localhost}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

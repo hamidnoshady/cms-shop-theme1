@@ -1,0 +1,13 @@
+{
+  "name": "eshobe-payload-theme",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Persian-first RTL ecommerce storefront theme for Payload CMS. Themed after the Eshobe WooCommerce theme (identical design system).",
+  "scripts": {
+    "dev": "node server/index.mjs",
+    "serve": "node server/index.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

@@ -1,0 +1,47 @@
+# Git & CI
+.git
+.gitignore
+.gitattributes
+.github
+.aistudio
+.playwright-cli
+.Jules
+.jules
+
+# Dependencies & Build outputs
+node_modules
+.next
+out
+*.tsbuildinfo
+bun.lock
+npm-debug.log*
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+
+# Legacy WordPress theme & docs (not required for Next.js storefront image)
+assets
+bin
+blocks
+docs
+inc
+page-templates
+patterns
+payload-theme
+src
+template-parts
+tests
+woocommerce
+*.php
+*.zip
+style.css
+rtl.css
+theme.json
+composer.json
+phpunit.xml.dist
+AGENTS.md
+CLAUDE.md
+CHANGELOG.md
+README.md

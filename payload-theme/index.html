@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eshobe CMS Storefront Theme — فروشگاه پارسه</title>
+  <meta name="description" content="Persian-first RTL ecommerce storefront theme adapted for hamidnoshady/eshobe-cms (Payload CMS 3).">
+  <meta property="og:title" content="Eshobe CMS Storefront Theme">
+  <meta property="og:description" content="Persian-first RTL ecommerce storefront theme adapted for hamidnoshady/eshobe-cms (Payload CMS 3).">
+
+  <!-- Design system — copied verbatim from the Eshobe WP theme so the storefront
+       is pixel-identical. themeCss(site.theme) overrides :root tokens afterwards. -->
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/components/header.css">
+  <link rel="stylesheet" href="./styles/components/footer.css">
+  <link rel="stylesheet" href="./styles/components/decorative-motifs.css">
+  <link rel="stylesheet" href="./styles/components/product-components.css">
+  <link rel="stylesheet" href="./styles/components/checkout.css">
+  <link rel="stylesheet" href="./styles/components/quick-view.css">
+  <link rel="stylesheet" href="./styles/components/search-modal.css">
+  <link rel="stylesheet" href="./styles/components/mini-cart.css">
+  <link rel="stylesheet" href="./styles/components/notifications.css">
+  <link rel="stylesheet" href="./styles/pages-home.css">
+  <link rel="stylesheet" href="./styles/components/buy-form.css">
+  <link rel="stylesheet" href="./styles/site.css">
+
+  <!-- Reusable components: each is a framework-free custom element. -->
+  <script type="module" src="./components/wm-product-card.js"></script>
+  <script type="module" src="./components/wm-product-grid.js"></script>
+  <script type="module" src="./components/wm-product-detail.js"></script>
+  <script type="module" src="./components/wm-search.js"></script>
+  <script type="module" src="./components/wm-cart.js"></script>
+  <script type="module" src="./components/wm-buy-form.js"></script>
+  <script type="module" src="./components/wm-site.js"></script>
+</head>
+<body class="wm-home-body">
+  <div id="page" class="site">
+    <!-- host="shop.localhost" matches the seeded eshobe-cms tenant. Override via ?base=&host=. -->
+    <wm-site host="shop.localhost"></wm-site>
+  </div>
+  <script>
+    /*
+     * Backend switch, without editing this file.
+     *
+     *   /                                        -> the bundled mock API (server/index.mjs)
+     *   /?base=http://shop.localhost:3000        -> a live Payload CMS on another origin
+     *   /?base=…&host=shop.localhost&locale=en   -> pin the tenant and the initial locale
+     *
+     * `Host` is a forbidden header in browsers, so against a live CMS the tenant
+     * is the host of `base` — which is why the local setup points `base` at
+     * `shop.localhost:3000` rather than `localhost:3000` (see LOCAL-CMS.md).
+     */
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var site = document.querySelector('wm-site');
+      if (!site) return;
+      var base = params.get('base');
+      if (base) {
+        site.setAttribute('base', base);
+        try {
+          site.setAttribute('host', params.get('host') || new URL(base).hostname);
+        } catch (err) {
+          /* a malformed base is left to the theme's own error handling */
+        }
+      } else if (params.get('host')) {
+        site.setAttribute('host', params.get('host'));
+      }
+      if (params.get('locale')) site.setAttribute('locale', params.get('locale'));
+    })();
+  </script>
+</body>
+</html>

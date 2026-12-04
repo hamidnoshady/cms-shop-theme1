@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ShieldCheck } from 'lucide-react';
+import { useStore } from '@/components/store-provider';
+import { formatPrice } from '@/lib/eshobe-adapter';
+import { submitCheckoutOrder } from '@/lib/eshobe-client';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+
+export function BuyDialog() {
+  const { buyState, closeBuyDialog, locale, base, isEn, user } = useStore();
+  const router = useRouter();
+  const [name, setName] = useState(user?.name || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!buyState) {
+    return <Dialog open={false} onOpenChange={() => closeBuyDialog()} />;
+  }
+
+  const { product, quantity } = buyState;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await submitCheckoutOrder(
+        {
+          product: product.id,
+          quantity,
+          locale,
+          customer: { name: name.trim(), phone: phone.trim(), note: note.trim() || undefined },
+        },
+        base,
+      );
+      if (!res.ok) {
+        setError(
+          String(
+            res.data.message ||
+              (isEn ? 'Unable to place order.' : 'خطا در ثبت سفارش.'),
+          ),
+        );
+        return;
+      }
+      const target = String(res.data.redirectUrl || res.data.confirmationUrl || '');
+      try {
+        const orderId = String(res.data.orderId || res.data.id || `ESH-${Date.now().toString().slice(-6)}`);
+        const existing = JSON.parse(localStorage.getItem('eshobe_orders_v1') || '[]');
+        const nextList = Array.isArray(existing) ? existing : [];
+        nextList.unshift({
+          orderId,
+          date: new Date().toLocaleDateString(isEn ? 'en-US' : 'fa-IR'),
+          status: isEn ? 'Confirmed' : 'ثبت شده',
+          productTitle: product.title,
+          quantity,
+          totalAmount: product.price * quantity,
+          currency: product.currency || 'IRT',
+          receiptUrl: target || undefined,
+        });
+        localStorage.setItem('eshobe_orders_v1', JSON.stringify(nextList.slice(0, 20)));
+      } catch {
+        /* ignore storage failures */
+      }
+      closeBuyDialog();
+      if (target) {
+        router.push(target);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Unable to place order.'
+            : 'خطا در ثبت سفارش.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={Boolean(buyState)} onOpenChange={(open) => !open && closeBuyDialog()}>
+      <DialogContent className="max-w-[460px] overflow-hidden rounded-[28px] border border-[#E5E0D8] bg-white p-0 shadow-[0_24px_60px_rgba(17,24,39,0.2)]">
+        <div className="wm-gold-stripe h-[3px] w-full" aria-hidden="true" />
+        <div className="p-6">
+          <DialogHeader className="text-start">
+            <DialogTitle className="text-[19px] font-extrabold text-[#111827]">
+              {isEn ? 'Direct Order Checkout' : 'ثبت سفارش سریع'}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="mt-4 flex items-center gap-3 rounded-[18px] border border-[#E5E0D8] bg-[#F9F8F5] p-3">
+            {product.image?.src && (
+              <img
+                src={product.image.src}
+                alt={product.title}
+                className="h-14 w-14 rounded-[12px] object-cover"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-extrabold text-[#111827]">{product.title}</p>
+              <p className="mt-0.5 text-[13px] font-extrabold text-[#9F7425] tabular-nums">
+                {formatPrice(product.price * quantity, product.currency, locale)}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="buy-name" className="text-[13px] font-bold">
+                {isEn ? 'Full Name' : 'نام و نام خانوادگی'}
+              </Label>
+              <Input
+                id="buy-name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={isEn ? 'e.g. Ali Rezaei' : 'مثلاً علی رضایی'}
+                className="h-11 rounded-[16px] border-[#E5E0D8] bg-[#F9F8F5]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="buy-phone" className="text-[13px] font-bold">
+                {isEn ? 'Mobile Number' : 'شماره تماس'}
+              </Label>
+              <Input
+                id="buy-phone"
+                type="tel"
+                dir="ltr"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="09123456789"
+                className="h-11 rounded-[16px] border-[#E5E0D8] bg-[#F9F8F5]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="buy-note" className="text-[13px] font-bold">
+                {isEn ? 'Address or Note (optional)' : 'نشانی یا یادداشت (اختیاری)'}
+              </Label>
+              <Textarea
+                id="buy-note"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={isEn ? 'Delivery address or notes...' : 'نشانی ارسال یا توضیحات سفارش...'}
+                className="rounded-[16px] border-[#E5E0D8] bg-[#F9F8F5]"
+              />
+            </div>
+
+            {error && (
+              <p className="rounded-[12px] bg-[#C0392B]/10 px-3 py-2 text-[12.5px] font-semibold text-[#C0392B]">
+                {error}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="wm-cta-dark h-12 w-full rounded-[16px] text-[14.5px] font-extrabold"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>
+                {submitting
+                  ? isEn
+                    ? 'Submitting...'
+                    : 'در حال ثبت سفارش...'
+                  : isEn
+                    ? 'Confirm & Place Order'
+                    : 'تایید و ثبت نهایی سفارش'}
+              </span>
+            </Button>
+          </form>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
