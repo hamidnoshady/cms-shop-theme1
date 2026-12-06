@@ -24,5 +24,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function CheckoutPage() {
-  return <CheckoutPageView />;
+  return <CheckoutPageView showcase={process.env.ESHOBE_SHOWCASE === 'true'} />;
 }

@@ -13,7 +13,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 
-export function CartSheet() {
+export function CartSheet({ showcase = false }: { showcase?: boolean }) {
   const {
     cart,
     cartCount,
@@ -209,14 +209,20 @@ export function CartSheet() {
                 </div>
 
                 <div className="flex flex-col gap-2.5">
-                  <Button
-                    nativeButton={false}
-                    onClick={() => setCartOpen(false)}
-                    className="wm-cta-dark min-h-[46px] w-full rounded-[14px] text-[13.5px] font-extrabold"
-                    render={<Link href="/checkout" />}
-                  >
-                    {isEn ? 'Proceed to Checkout' : 'تسویه حساب'}
-                  </Button>
+                  {showcase ? (
+                    <p className="rounded-[14px] border border-[#C89B3C]/40 bg-[#FFF8E8] px-3 py-2 text-center text-[12px] font-bold text-[#6F4328]">
+                      {isEn ? 'Demo store — checkout is disabled.' : 'فروشگاه نمایشی — تسویه حساب غیرفعال است.'}
+                    </p>
+                  ) : (
+                    <Button
+                      nativeButton={false}
+                      onClick={() => setCartOpen(false)}
+                      className="wm-cta-dark min-h-[46px] w-full rounded-[14px] text-[13.5px] font-extrabold"
+                      render={<Link href="/checkout" />}
+                    >
+                      {isEn ? 'Proceed to Checkout' : 'تسویه حساب'}
+                    </Button>
+                  )}
                   <Button
                     nativeButton={false}
                     variant="outline"

@@ -38,7 +38,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const requestedLocale = await getServerRequestedLocale();
   const site = await getServerInitialSite(requestedLocale);
   const origin = await getServerRequestOrigin(site.host);
-  return buildRootSiteMetadata(site, origin);
+  const metadata = buildRootSiteMetadata(site, origin);
+  // A showcase deployment is a public demo, never a crawlable storefront.
+  if (process.env.ESHOBE_SHOWCASE === 'true') {
+    metadata.robots = { index: false, follow: false };
+  }
+  return metadata;
 }
 
 export default async function RootLayout({
@@ -57,6 +62,7 @@ export default async function RootLayout({
   const dir = dirFor(initialSite.locale);
   const themeCss = buildThemeCss(initialSite.theme, initialSite.settings);
   const isSuspended = Boolean(initialSite.status && initialSite.status !== 'active');
+  const isShowcase = process.env.ESHOBE_SHOWCASE === 'true';
 
   return (
     <html lang={lang} dir={dir} className={jakarta.variable}>
@@ -95,11 +101,18 @@ export default async function RootLayout({
               <SiteFooter />
             </div>
             <SearchDialog />
-            <CartSheet />
+            <CartSheet showcase={isShowcase} />
             <QuickViewDialog />
-            <BuyDialog />
+            <BuyDialog showcase={isShowcase} />
             <OtpAuthDialog />
             <Toaster position="bottom-center" />
+            {isShowcase ? (
+              <div className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-3" role="status">
+                <span className="rounded-full border border-[#C89B3C]/40 bg-[#111827] px-4 py-2 text-[12px] font-bold text-white shadow-lg">
+                  {dir === 'rtl' ? 'نسخه نمایشی — سفارش ثبت نمی‌شود' : 'Demo version — orders are disabled'}
+                </span>
+              </div>
+            ) : null}
           </StoreProvider>
         )}
       </body>

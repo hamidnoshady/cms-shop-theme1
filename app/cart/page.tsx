@@ -24,5 +24,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function CartPage() {
-  return <CartPageView />;
+  return <CartPageView showcase={process.env.ESHOBE_SHOWCASE === 'true'} />;
 }

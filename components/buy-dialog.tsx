@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ShippingSelector } from '@/components/shipping-selector';
 import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
-export function BuyDialog() {
+export function BuyDialog({ showcase = false }: { showcase?: boolean }) {
   const { buyState, closeBuyDialog, locale, base, isEn, user, site } = useStore();
   const router = useRouter();
   const [name, setName] = useState(user?.name || '');
@@ -30,6 +30,26 @@ export function BuyDialog() {
 
   if (!buyState) {
     return <Dialog open={false} onOpenChange={() => closeBuyDialog()} />;
+  }
+
+  if (showcase) {
+    return (
+      <Dialog open onOpenChange={() => closeBuyDialog()}>
+        <DialogContent className="sm:max-w-md" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{isEn ? 'Demo store' : 'فروشگاه نمایشی'}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm leading-7 text-[#4B5563]">
+            {isEn
+              ? 'This is a read-only demo. Checkout and payments are disabled; browse the catalogue and product pages instead.'
+              : 'این نسخه نمایشی و فقط‌خواندنی است. تسویه حساب و پرداخت غیرفعال‌اند؛ می‌توانید کاتالوگ و صفحه محصول‌ها را ببینید.'}
+          </p>
+          <Button className="wm-cta-dark h-11 rounded-[14px]" onClick={() => closeBuyDialog()}>
+            {isEn ? 'Continue browsing' : 'ادامه بازدید'}
+          </Button>
+        </DialogContent>
+      </Dialog>
+    );
   }
 
   const { product, quantity } = buyState;

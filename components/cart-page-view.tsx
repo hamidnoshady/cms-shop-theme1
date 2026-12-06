@@ -12,7 +12,7 @@ import { useStore } from './store-provider';
 import { ShippingSelector } from './shipping-selector';
 import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
-export function CartPageView() {
+export function CartPageView({ showcase = false }: { showcase?: boolean }) {
   const {
     cart,
     catalogProducts,
@@ -285,15 +285,23 @@ export function CartPageView() {
                   </span>
                 </div>
 
-                <Button
-                  nativeButton={false}
-                  size="lg"
-                  className="wm-cta-dark h-12 w-full rounded-[16px] text-[14px] font-extrabold"
-                  render={<Link href="/checkout" />}
-                >
-                  <span>{isEn ? 'Proceed to Checkout' : 'ادامه به تسویه حساب'}</span>
-                  <ArrowIcon className="h-4 w-4" />
-                </Button>
+                {showcase ? (
+                  <p className="rounded-[16px] border border-[#C89B3C]/40 bg-[#FFF8E8] px-4 py-3 text-center text-[12.5px] font-bold text-[#6F4328]">
+                    {isEn
+                      ? 'Demo basket — checkout and payments are disabled.'
+                      : 'سبد نمایشی — تسویه حساب و پرداخت غیرفعال است.'}
+                  </p>
+                ) : (
+                  <Button
+                    nativeButton={false}
+                    size="lg"
+                    className="wm-cta-dark h-12 w-full rounded-[16px] text-[14px] font-extrabold"
+                    render={<Link href="/checkout" />}
+                  >
+                    <span>{isEn ? 'Proceed to Checkout' : 'ادامه به تسویه حساب'}</span>
+                    <ArrowIcon className="h-4 w-4" />
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </div>
