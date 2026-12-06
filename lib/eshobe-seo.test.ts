@@ -31,6 +31,20 @@ function makeSite(overrides: Record<string, unknown> = {}) {
   );
 }
 
+test('showcase deployments force noindex even when a page asks to index', () => {
+  const site = makeSite();
+  const previous = process.env.ESHOBE_SHOWCASE;
+  process.env.ESHOBE_SHOWCASE = 'true';
+  try {
+    const metadata = buildRootSiteMetadata(site, 'https://store.example.ir');
+    assert.equal((metadata.robots as { index?: boolean }).index, false);
+    assert.equal((metadata.robots as { follow?: boolean }).follow, false);
+  } finally {
+    if (previous === undefined) delete process.env.ESHOBE_SHOWCASE;
+    else process.env.ESHOBE_SHOWCASE = previous;
+  }
+});
+
 test('resolveSiteOrigin follows priority order and handles malformed inputs safely', () => {
   assert.equal(
     resolveSiteOrigin({

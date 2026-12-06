@@ -198,7 +198,9 @@ function defaultSocialImageUrl(site: AdaptedSite, origin: string): string {
 }
 
 function buildRobots(isSuspended: boolean, noIndex?: boolean): Metadata['robots'] {
-  if (isSuspended || noIndex) {
+  // A showcase deployment is a public demo even when the page's own SEO says
+  // indexable; the page-level metadata must not override the demo boundary.
+  if (isSuspended || noIndex || process.env.ESHOBE_SHOWCASE === 'true') {
     return {
       index: false,
       follow: false,
