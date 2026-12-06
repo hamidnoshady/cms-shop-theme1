@@ -123,16 +123,92 @@ export function CheckoutReceiptView({
                 <span className="text-[#6B7280]">{isEn ? 'Customer' : 'نام خریدار'}</span>
                 <span className="font-bold text-[#111827]">{order.customerName}</span>
               </div>
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-[#6B7280]">{isEn ? 'Product' : 'محصول'}</span>
-                <span className="text-end font-bold text-[#111827]">{order.productTitle}</span>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-[#6B7280]">{isEn ? 'Quantity' : 'تعداد'}</span>
-                <span className="font-bold text-[#111827] tabular-nums">
-                  {formatPersianNumber(order.quantity, locale)}
-                </span>
-              </div>
+
+              {Array.isArray(order.items) && order.items.length > 1 ? (
+                <div className="space-y-2">
+                  {order.items.map((item, index) => (
+                    <div className="flex items-start justify-between gap-3" key={item.id ?? index}>
+                      <span className="text-[#111827]">
+                        {item.productTitle}
+                        {item.variationLabel ? ` — ${item.variationLabel}` : ''}
+                        <span className="block text-[11.5px] text-[#6B7280]">
+                          {isEn ? 'Qty' : 'تعداد'}: {formatPersianNumber(item.quantity, locale)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-bold tabular-nums text-[#111827]">
+                        {formatPrice(item.total, order.currency, locale)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-[#6B7280]">{isEn ? 'Product' : 'محصول'}</span>
+                    <span className="text-end font-bold text-[#111827]">{order.productTitle}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-[#6B7280]">{isEn ? 'Quantity' : 'تعداد'}</span>
+                    <span className="font-bold text-[#111827] tabular-nums">
+                      {formatPersianNumber(order.quantity, locale)}
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {typeof order.subtotal === 'number' && (
+                <>
+                  <Separator className="bg-[#E5E0D8]" />
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-[#6B7280]">{isEn ? 'Items subtotal' : 'جمع کالاها'}</span>
+                    <span className="font-bold tabular-nums text-[#111827]">
+                      {formatPrice(order.subtotal, order.currency, locale)}
+                    </span>
+                  </div>
+                  {(order.discountTotal ?? 0) > 0 && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[#6B7280]">{isEn ? 'Discount' : 'تخفیف'}</span>
+                      <span className="font-bold tabular-nums text-emerald-700">
+                        − {formatPrice(order.discountTotal ?? 0, order.currency, locale)}
+                      </span>
+                    </div>
+                  )}
+                  {(order.shippingLines ?? []).map((line, index) => (
+                    <div className="flex items-center justify-between gap-4" key={line.methodId ?? index}>
+                      <span className="text-[#6B7280]">{line.methodTitle || (isEn ? 'Shipping' : 'ارسال')}</span>
+                      <span className="font-bold tabular-nums text-[#111827]">
+                        {line.freeShippingApplied || line.total === 0
+                          ? isEn
+                            ? 'Free shipping'
+                            : 'ارسال رایگان'
+                          : formatPrice(line.total, order.currency, locale)}
+                      </span>
+                    </div>
+                  ))}
+                  {(order.shippingLines ?? []).some(
+                    (line) => (line.packagingTotal ?? 0) > 0 || line.packagingWaived,
+                  ) && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[#6B7280]">{isEn ? 'Packaging' : 'بسته‌بندی'}</span>
+                      <span className="font-bold tabular-nums text-[#111827]">
+                        {(order.shippingLines ?? []).every((line) => (line.packagingTotal ?? 0) === 0)
+                          ? isEn
+                            ? 'Free'
+                            : 'رایگان'
+                          : formatPrice(
+                              (order.shippingLines ?? []).reduce(
+                                (sum, line) => sum + (line.packagingTotal ?? 0),
+                                0,
+                              ),
+                              order.currency,
+                              locale,
+                            )}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+
               <Separator className="bg-[#E5E0D8]" />
               <div className="flex items-center justify-between gap-4 text-[15.5px]">
                 <span className="font-extrabold text-[#111827]">{isEn ? 'Total Amount' : 'مبلغ کل'}</span>
@@ -140,6 +216,20 @@ export function CheckoutReceiptView({
                   {formatPrice(order.totalAmount, order.currency, locale)}
                 </span>
               </div>
+
+              {order.shippingAddress?.address1 && (
+                <div className="border-t border-[#E5E0D8] pt-3 text-[12.5px] text-[#6B7280]">
+                  <span className="font-bold text-[#111827]">{isEn ? 'Delivery address' : 'نشانی تحویل'}: </span>
+                  {[
+                    order.shippingAddress.state,
+                    order.shippingAddress.city,
+                    order.shippingAddress.address1,
+                    order.shippingAddress.address2,
+                  ]
+                    .filter(Boolean)
+                    .join('، ')}
+                </div>
+              )}
             </div>
 
             <div className="pt-1 text-center">

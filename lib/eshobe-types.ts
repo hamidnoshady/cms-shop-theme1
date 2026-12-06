@@ -128,6 +128,12 @@ export interface MegaMenuConfig {
   };
 }
 
+export interface ShippingSiteCapability {
+  contractVersion?: number;
+  enabled?: boolean;
+  methods?: number;
+}
+
 export interface AdaptedSite {
   contractVersion?: number;
   status?: 'active' | 'suspended' | 'archived' | string;
@@ -160,6 +166,7 @@ export interface AdaptedSite {
   homeSeo?: SeoMeta;
   blocks: CmsBlock[];
   unsupportedBlocks: string[];
+  shipping?: ShippingSiteCapability;
 }
 
 export interface CmsLink {
@@ -410,6 +417,37 @@ export interface UserSession {
   signedInAt: string;
 }
 
+export interface CheckoutOrderItem {
+  id?: string;
+  productTitle: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  variationLabel?: string;
+}
+
+export interface CheckoutOrderShippingLine {
+  methodId?: string;
+  methodTitle: string;
+  total: number;
+  packagingTotal?: number;
+  packagingWaived?: boolean;
+  freeShippingApplied?: boolean;
+}
+
+export interface CheckoutOrderAddress {
+  address1?: string;
+  address2?: string;
+  city?: string;
+  cityId?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  postcode?: string;
+  provinceId?: string;
+  state?: string;
+}
+
 export interface CheckoutOrder {
   orderId: string;
   receiptToken: string;
@@ -425,4 +463,11 @@ export interface CheckoutOrder {
   currency: string;
   locale: string;
   createdAt: string;
+  status?: string;
+  subtotal?: number;
+  discountTotal?: number;
+  shippingTotal?: number;
+  items?: CheckoutOrderItem[];
+  shippingLines?: CheckoutOrderShippingLine[];
+  shippingAddress?: CheckoutOrderAddress;
 }

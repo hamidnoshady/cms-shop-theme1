@@ -14,6 +14,8 @@ import { Separator } from '@/components/ui/separator';
 import { formatPersianNumber, formatPrice } from '@/lib/eshobe-adapter';
 import { submitCheckoutOrder } from '@/lib/eshobe-client';
 import { useStore } from './store-provider';
+import { ShippingSelector } from './shipping-selector';
+import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
 export function CheckoutPageView() {
   const {
@@ -38,9 +40,20 @@ export function CheckoutPageView() {
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [shipping, setShipping] = useState<ShippingSelection | null>(null);
+  const [shippingRefresh, setShippingRefresh] = useState(0);
+  const retailKey = useRef('');
+  const retailSignature = useRef('');
 
   const currency = site?.store?.currency || 'IRT';
+  const shippingEnabled = site?.shipping?.enabled === true;
+  const shippingItems = cart.map(({ product, quantity }) => ({ product: product.id, quantity }));
+  const payable =
+    cartSubtotal + (shipping?.shippingFee ?? 0) + (shipping?.packagingFee ?? 0);
   const suggested = catalogProducts.filter((p) => p.inStock).slice(0, 3);
+  const newRetailKey = () =>
+    globalThis.crypto?.randomUUID?.() ??
+    `retail-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
   useEffect(() => {
     const el = rootRef.current;
@@ -57,8 +70,7 @@ export function CheckoutPageView() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const primary = cart[0];
-    if (!primary) {
+    if (cart.length === 0) {
       setError(
         isEn
           ? 'Please add at least one product before submitting your order.'
@@ -76,36 +88,69 @@ export function CheckoutPageView() {
       return;
     }
 
+    if (shippingEnabled && !shipping) {
+      setError(
+        isEn
+          ? 'Choose a province, city, delivery address and shipping method.'
+          : 'استان، شهر، نشانی تحویل و روش ارسال را انتخاب کنید.',
+      );
+      return;
+    }
+
+    if (shippingEnabled && shipping && !shipping.address1) {
+      setError(isEn ? 'Enter the delivery address.' : 'نشانی تحویل را وارد کنید.');
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     try {
-      const combinedNote = [
-        address.trim() ? `${isEn ? 'Address' : 'نشانی'}: ${address.trim()}` : '',
-        cart.length > 1
-          ? `${isEn ? 'Additional items' : 'سایر اقلام'}: ${cart
-              .slice(1)
-              .map((i) => `${i.product.title} × ${i.quantity}`)
-              .join('، ')}`
-          : '',
-        note.trim(),
-      ]
-        .filter(Boolean)
-        .join(' | ');
+      const signature = shippingEnabled
+        ? `${shippingItems.map((item) => `${item.product}:${item.quantity}`).join(',')}|${
+            shipping?.methodId ?? ''
+          }|${shipping?.provinceId ?? ''}|${shipping?.cityId ?? ''}|${shipping?.address1 ?? ''}`
+        : '';
+      if (shippingEnabled && retailSignature.current !== signature) {
+        retailSignature.current = signature;
+        retailKey.current = newRetailKey();
+      }
 
-      const res = await submitCheckoutOrder(
-        {
-          product: primary.product.id,
-          quantity: primary.quantity,
-          locale,
-          customer: {
-            name: name.trim(),
-            phone: phone.trim(),
-            note: combinedNote || undefined,
-          },
-          company: honeypot || undefined,
-        },
-        base,
-      );
+      const payload: Record<string, unknown> = {
+        company: honeypot || undefined,
+        email: undefined,
+        items: shippingItems,
+        locale,
+        name: name.trim(),
+        note: note.trim() || undefined,
+        phone: phone.trim(),
+        retailCheckoutId: retailKey.current || newRetailKey(),
+        ...(shippingEnabled && shipping
+          ? {
+              shippingAddress: {
+                address1: shipping.address1,
+                cityId: shipping.cityId,
+                provinceId: shipping.provinceId,
+              },
+              shippingMethodId: shipping.methodId,
+              shippingQuote: shipping.quoteReference,
+            }
+          : {}),
+      };
+
+      const res = await submitCheckoutOrder(payload, base);
+
+      if (!res.ok && Array.isArray(res.data.methods)) {
+        setShippingRefresh((value) => value + 1);
+        setError(
+          String(
+            res.data.message ||
+              (isEn
+                ? 'Shipping charges changed. Please confirm the new total.'
+                : 'مبلغ ارسال تغییر کرده است؛ لطفاً مبلغ تازه را تأیید کنید.'),
+          ),
+        );
+        return;
+      }
 
       if (!res.ok) {
         setError(
@@ -131,10 +176,10 @@ export function CheckoutPageView() {
           status: isEn ? 'Confirmed' : 'ثبت شده',
           productTitle:
             cart.length > 1
-              ? `${primary.product.title} ${isEn ? `(+${cart.length - 1} more)` : `(+${cart.length - 1} کالای دیگر)`}`
-              : primary.product.title,
+              ? `${cart[0]!.product.title} ${isEn ? `(+${cart.length - 1} more)` : `(+${cart.length - 1} کالای دیگر)`}`
+              : cart[0]!.product.title,
           quantity: totalQty,
-          totalAmount: cartSubtotal,
+          totalAmount: payable,
           currency,
           receiptUrl: target || undefined,
         });
@@ -239,7 +284,16 @@ export function CheckoutPageView() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          <div data-gsap-checkout className="lg:col-span-7">
+          <div data-gsap-checkout className="space-y-4 lg:col-span-7">
+            {shippingEnabled && (
+              <ShippingSelector
+                currency={currency}
+                items={shippingItems}
+                locale={locale}
+                onChange={setShipping}
+                refreshToken={shippingRefresh}
+              />
+            )}
             <Card className="overflow-hidden rounded-[26px] border-[#E5E0D8] bg-white shadow-xs">
               <div className="wm-gold-stripe h-[3px] w-full" aria-hidden="true" />
               <CardHeader className="p-6 pb-3">
@@ -296,23 +350,25 @@ export function CheckoutPageView() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="page-checkout-address" className="text-[13px] font-bold">
-                      {isEn ? 'Delivery Address' : 'نشانی کامل تحویل'}
-                    </Label>
-                    <Input
-                      id="page-checkout-address"
-                      name="address"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder={
-                        isEn
-                          ? 'City, street, apartment number…'
-                          : 'شهر، خیابان، پلاک، واحد…'
-                      }
-                      className="h-11 rounded-[16px] border-[#E5E0D8] bg-[#F9F8F5]"
-                    />
-                  </div>
+                  {!shippingEnabled && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="page-checkout-address" className="text-[13px] font-bold">
+                        {isEn ? 'Delivery Address' : 'نشانی کامل تحویل'}
+                      </Label>
+                      <Input
+                        id="page-checkout-address"
+                        name="address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder={
+                          isEn
+                            ? 'City, street, apartment number…'
+                            : 'شهر، خیابان، پلاک، واحد…'
+                        }
+                        className="h-11 rounded-[16px] border-[#E5E0D8] bg-[#F9F8F5]"
+                      />
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <Label htmlFor="page-checkout-note" className="text-[13px] font-bold">
@@ -414,15 +470,52 @@ export function CheckoutPageView() {
 
                 <div className="space-y-2 text-[13.5px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#6B7280]">{isEn ? 'Shipping' : 'هزینه ارسال'}</span>
-                    <span className="font-extrabold text-emerald-700">
-                      {isEn ? 'Complimentary' : 'رایگان'}
+                    <span className="text-[#6B7280]">{isEn ? 'Items subtotal' : 'جمع کالاها'}</span>
+                    <span className="font-extrabold text-[#111827] tabular-nums">
+                      {formatPrice(cartSubtotal, currency, locale)}
                     </span>
                   </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#6B7280]">{isEn ? 'Shipping' : 'هزینه ارسال'}</span>
+                    <span className="font-extrabold text-[#111827]">
+                      {!shippingEnabled
+                        ? isEn
+                          ? 'Complimentary'
+                          : 'رایگان'
+                        : shipping
+                          ? shipping.shippingFee === 0
+                            ? isEn
+                              ? 'Free shipping'
+                              : 'ارسال رایگان'
+                            : formatPrice(shipping.shippingFee, currency, locale)
+                          : isEn
+                            ? 'Choose a destination'
+                            : 'پس از انتخاب مقصد'}
+                    </span>
+                  </div>
+                  {shippingEnabled && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#6B7280]">{isEn ? 'Packaging' : 'بسته‌بندی'}</span>
+                      <span className="font-extrabold text-[#111827]">
+                        {shipping
+                          ? shipping.packagingFee === 0
+                            ? isEn
+                              ? 'Free'
+                              : 'رایگان'
+                            : formatPrice(shipping.packagingFee, currency, locale)
+                          : '—'}
+                      </span>
+                    </div>
+                  )}
+                  {shippingEnabled && shipping && shipping.shippingFee === 0 && shipping.packagingFee === 0 && (
+                    <p className="text-[12.5px] font-bold text-emerald-700">
+                      {isEn ? 'Free shipping & packaging' : 'ارسال و بسته‌بندی رایگان'}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between pt-1 text-[15.5px]">
                     <span className="font-extrabold text-[#111827]">{isEn ? 'Total' : 'جمع کل'}</span>
                     <span className="text-[18px] font-extrabold text-[#9F7425] tabular-nums">
-                      {formatPrice(cartSubtotal, currency, locale)}
+                      {formatPrice(payable, currency, locale)}
                     </span>
                   </div>
                 </div>

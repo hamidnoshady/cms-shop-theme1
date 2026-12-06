@@ -3,8 +3,13 @@
   "name": "Eshobe Shop Theme",
   "nameFa": "پوسته فروشگاهی اشوبه",
   "contractVersion": 1,
-  "siteTypes": ["store"],
-  "locales": ["fa", "en"],
+  "siteTypes": [
+    "store"
+  ],
+  "locales": [
+    "fa",
+    "en"
+  ],
   "proxiesApi": true,
   "capabilities": {
     "store": true,
@@ -14,7 +19,8 @@
     "wishlist": true,
     "cart": true,
     "rtl": true,
-    "i18n": true
+    "i18n": true,
+    "shipping": true
   },
   "build": {
     "buildPack": "dockerfile",
@@ -158,7 +164,10 @@
       "min": 20,
       "max": 64,
       "step": 1,
-      "locales": ["fa", "en"]
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
     "fontSizeBody": {
       "type": "responsiveFontSize",
@@ -176,7 +185,10 @@
       "min": 12,
       "max": 22,
       "step": 1,
-      "locales": ["fa", "en"]
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
     "showTopbar": {
       "type": "boolean",
@@ -214,8 +226,16 @@
       "labelEn": "Desktop Product Grid Columns",
       "default": "3",
       "options": [
-        { "value": "3", "labelFa": "۳ ستون (پیشنهادی)", "labelEn": "3 Columns (Recommended)" },
-        { "value": "4", "labelFa": "۴ ستون (فشرده)", "labelEn": "4 Columns (Compact)" }
+        {
+          "value": "3",
+          "labelFa": "۳ ستون (پیشنهادی)",
+          "labelEn": "3 Columns (Recommended)"
+        },
+        {
+          "value": "4",
+          "labelFa": "۴ ستون (فشرده)",
+          "labelEn": "4 Columns (Compact)"
+        }
       ]
     },
     "showTrustSeals": {

@@ -5,6 +5,11 @@ import {
   buildProductSearchParams,
 } from './eshobe-adapter';
 import type { AdaptedProduct, AdaptedSite, CmsBlock } from './eshobe-types';
+import type {
+  ShippingCartItem,
+  ShippingQuoteResponse,
+  ShippingRegionProvince,
+} from './eshobe-shipping';
 
 export interface CmsClientOpts {
   base?: string;
@@ -146,13 +151,7 @@ export async function fetchProductByKey(
 }
 
 export async function submitCheckoutOrder(
-  payload: {
-    product: string;
-    quantity: number;
-    locale: string;
-    customer: { name: string; phone: string; note?: string };
-    company?: string;
-  },
+  payload: Record<string, unknown>,
   base = '',
 ): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
   const res = await fetch(buildUrl('/api/checkout', base), {
@@ -185,4 +184,37 @@ export async function submitCmsForm(
     data = {};
   }
   return { ok: res.ok, status: res.status, data };
+}
+
+
+export async function fetchShippingRegions(base = ''): Promise<ShippingRegionProvince[]> {
+  const res = await fetch(buildUrl('/api/checkout/shipping-regions', base), { cache: 'force-cache' });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { provinces?: ShippingRegionProvince[] };
+  return Array.isArray(json.provinces) ? json.provinces : [];
+}
+
+export async function fetchShippingQuote(
+  payload: {
+    items: ShippingCartItem[];
+    provinceId: string;
+    cityId?: string;
+    locale: string;
+    couponCode?: string;
+  },
+  base = '',
+): Promise<{ data: ShippingQuoteResponse; ok: boolean; status: number }> {
+  const res = await fetch(buildUrl('/api/checkout/shipping-quote', base), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  });
+  let data: ShippingQuoteResponse = { ok: false };
+  try {
+    data = (await res.json()) as ShippingQuoteResponse;
+  } catch {
+    data = { ok: false };
+  }
+  return { data, ok: res.ok, status: res.status };
 }

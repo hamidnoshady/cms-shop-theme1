@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { formatPersianNumber, formatPrice } from '@/lib/eshobe-adapter';
 import { useStore } from './store-provider';
+import { ShippingSelector } from './shipping-selector';
+import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
 export function CartPageView() {
   const {
@@ -24,7 +26,11 @@ export function CartPageView() {
     site,
   } = useStore();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [shipping, setShipping] = useState<ShippingSelection | null>(null);
   const currency = site?.store?.currency || 'IRT';
+  const shippingEnabled = site?.shipping?.enabled === true;
+  const shippingItems = cart.map(({ product, quantity }) => ({ product: product.id, quantity }));
+  const payable = cartSubtotal + (shipping?.shippingFee ?? 0) + (shipping?.packagingFee ?? 0);
   const ArrowIcon = isEn ? ArrowRight : ArrowLeft;
   const suggested = catalogProducts.filter((p) => p.inStock).slice(0, 3);
 
@@ -206,7 +212,15 @@ export function CartPageView() {
             </Card>
           </div>
 
-          <div data-gsap-cart className="lg:sticky lg:top-[98px] lg:col-span-4">
+          <div data-gsap-cart className="space-y-4 lg:sticky lg:top-[98px] lg:col-span-4">
+            {shippingEnabled && (
+              <ShippingSelector
+                currency={currency}
+                items={shippingItems}
+                locale={locale}
+                onChange={setShipping}
+              />
+            )}
             <Card className="relative overflow-hidden rounded-[26px] border-[#E5E0D8] bg-white shadow-[0_16px_38px_rgba(17,24,39,0.06)]">
               <div className="wm-gold-stripe h-[3px] w-full" aria-hidden="true" />
               <CardHeader className="p-6 pb-3">
@@ -223,11 +237,43 @@ export function CartPageView() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#6B7280]">{isEn ? 'Shipping' : 'هزینه ارسال'}</span>
-                    <span className="font-extrabold text-emerald-700">
-                      {isEn ? 'Complimentary' : 'رایگان'}
+                    <span className="text-[#6B7280]">{isEn ? 'Items subtotal' : 'جمع کالاها'}</span>
+                    <span className="font-extrabold text-[#111827] tabular-nums">
+                      {formatPrice(cartSubtotal, currency, locale)}
                     </span>
                   </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#6B7280]">{isEn ? 'Shipping' : 'هزینه ارسال'}</span>
+                    <span className="font-extrabold text-[#111827]">
+                      {!shippingEnabled
+                        ? isEn
+                          ? 'Complimentary'
+                          : 'رایگان'
+                        : shipping
+                          ? shipping.shippingFee === 0
+                            ? isEn
+                              ? 'Free shipping'
+                              : 'ارسال رایگان'
+                            : formatPrice(shipping.shippingFee, currency, locale)
+                          : isEn
+                            ? 'Choose a destination'
+                            : 'پس از انتخاب مقصد'}
+                    </span>
+                  </div>
+                  {shippingEnabled && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#6B7280]">{isEn ? 'Packaging' : 'بسته‌بندی'}</span>
+                      <span className="font-extrabold text-[#111827]">
+                        {shipping
+                          ? shipping.packagingFee === 0
+                            ? isEn
+                              ? 'Free'
+                              : 'رایگان'
+                            : formatPrice(shipping.packagingFee, currency, locale)
+                          : '—'}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <Separator className="bg-[#E5E0D8]" />
@@ -235,7 +281,7 @@ export function CartPageView() {
                 <div className="flex items-center justify-between text-[15.5px]">
                   <span className="font-extrabold text-[#111827]">{isEn ? 'Total' : 'مبلغ قابل پرداخت'}</span>
                   <span className="text-[18px] font-extrabold text-[#9F7425] tabular-nums">
-                    {formatPrice(cartSubtotal, currency, locale)}
+                    {formatPrice(payable, currency, locale)}
                   </span>
                 </div>
 

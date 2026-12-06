@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { useStore } from '@/components/store-provider';
@@ -11,15 +11,22 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { ShippingSelector } from '@/components/shipping-selector';
+import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
 export function BuyDialog() {
-  const { buyState, closeBuyDialog, locale, base, isEn, user } = useStore();
+  const { buyState, closeBuyDialog, locale, base, isEn, user, site } = useStore();
   const router = useRouter();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [shipping, setShipping] = useState<ShippingSelection | null>(null);
+  const [shippingRefresh, setShippingRefresh] = useState(0);
+  const retailKey = useRef('');
+  const retailSignature = useRef('');
+  const shippingEnabled = site?.shipping?.enabled === true;
 
   if (!buyState) {
     return <Dialog open={false} onOpenChange={() => closeBuyDialog()} />;
@@ -29,18 +36,63 @@ export function BuyDialog() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (shippingEnabled && !shipping) {
+      setError(
+        isEn
+          ? 'Choose a province, city, delivery address and shipping method.'
+          : 'استان، شهر، نشانی تحویل و روش ارسال را انتخاب کنید.',
+      );
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     try {
+      const signature = shippingEnabled
+        ? `${product.id}:${quantity}|${shipping?.methodId ?? ''}|${shipping?.provinceId ?? ''}|${shipping?.cityId ?? ''}|${shipping?.address1 ?? ''}`
+        : '';
+      if (shippingEnabled && retailSignature.current !== signature) {
+        retailSignature.current = signature;
+        retailKey.current =
+          globalThis.crypto?.randomUUID?.() ??
+          `retail-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      }
+
       const res = await submitCheckoutOrder(
         {
-          product: product.id,
-          quantity,
+          ...(shippingEnabled
+            ? {
+                items: [{ product: product.id, quantity }],
+                retailCheckoutId: retailKey.current,
+                shippingAddress: {
+                  address1: shipping?.address1,
+                  cityId: shipping?.cityId,
+                  provinceId: shipping?.provinceId,
+                },
+                shippingMethodId: shipping?.methodId,
+                shippingQuote: shipping?.quoteReference,
+              }
+            : { product: product.id, quantity }),
+          name: name.trim(),
+          note: note.trim() || undefined,
+          phone: phone.trim(),
           locale,
-          customer: { name: name.trim(), phone: phone.trim(), note: note.trim() || undefined },
         },
         base,
       );
+      if (!res.ok && Array.isArray(res.data.methods)) {
+        setShippingRefresh((value) => value + 1);
+        setError(
+          String(
+            res.data.message ||
+              (isEn
+                ? 'Shipping charges changed. Please confirm the new total.'
+                : 'مبلغ ارسال تغییر کرده است؛ لطفاً مبلغ تازه را تأیید کنید.'),
+          ),
+        );
+        return;
+      }
       if (!res.ok) {
         setError(
           String(
@@ -61,7 +113,10 @@ export function BuyDialog() {
           status: isEn ? 'Confirmed' : 'ثبت شده',
           productTitle: product.title,
           quantity,
-          totalAmount: product.price * quantity,
+          totalAmount:
+            product.price * quantity +
+            (shipping?.shippingFee ?? 0) +
+            (shipping?.packagingFee ?? 0),
           currency: product.currency || 'IRT',
           receiptUrl: target || undefined,
         });
@@ -113,6 +168,18 @@ export function BuyDialog() {
             </div>
           </div>
 
+          {shippingEnabled && (
+            <div className="mt-4">
+              <ShippingSelector
+                currency={product.currency || site?.store?.currency || 'IRT'}
+                items={[{ product: product.id, quantity }]}
+                locale={locale}
+                onChange={setShipping}
+                refreshToken={shippingRefresh}
+              />
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="buy-name" className="text-[13px] font-bold">
@@ -146,7 +213,13 @@ export function BuyDialog() {
 
             <div className="space-y-1.5">
               <Label htmlFor="buy-note" className="text-[13px] font-bold">
-                {isEn ? 'Address or Note (optional)' : 'نشانی یا یادداشت (اختیاری)'}
+                {shippingEnabled
+                ? isEn
+                  ? 'Order note (optional)'
+                  : 'یادداشت سفارش (اختیاری)'
+                : isEn
+                  ? 'Address or Note (optional)'
+                  : 'نشانی یا یادداشت (اختیاری)'}
               </Label>
               <Textarea
                 id="buy-note"
