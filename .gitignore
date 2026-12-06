@@ -5,3 +5,6 @@ vendor/
 # Next.js build output and dependencies
 .next/
 node_modules/
+
+# TypeScript incremental build cache (generated; embeds the theme version).
+*.tsbuildinfo
