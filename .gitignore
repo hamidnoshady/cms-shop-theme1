@@ -1,3 +1,7 @@
 vendor/
 .phpunit.cache/
 *.zip
+
+# Next.js build output and dependencies
+.next/
+node_modules/

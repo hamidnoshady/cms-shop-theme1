@@ -1324,5 +1324,13 @@ export function adaptSiteBootstrap(
     homeSeo: parseDocSeoFields(homePage, mediaOrigin),
     blocks,
     unsupportedBlocks,
+    shipping: (() => {
+      const raw = (descriptor.shipping || {}) as Record<string, unknown>;
+      return {
+        contractVersion: typeof raw.contractVersion === 'number' ? raw.contractVersion : 1,
+        enabled: raw.enabled === true,
+        methods: typeof raw.methods === 'number' ? raw.methods : 0,
+      };
+    })(),
   };
 }
