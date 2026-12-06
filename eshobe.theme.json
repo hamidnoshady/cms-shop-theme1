@@ -276,5 +276,8 @@
       "min": 0,
       "max": 15000
     }
+  },
+  "showcase": {
+    "dataset": "retail"
   }
 }

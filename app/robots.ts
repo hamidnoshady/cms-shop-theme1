@@ -9,7 +9,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const origin = await getServerRequestOrigin(site.host);
   const isSuspended = Boolean(site.status && site.status !== 'active');
 
-  if (isSuspended) {
+  if (isSuspended || process.env.ESHOBE_SHOWCASE === 'true') {
     return {
       rules: {
         userAgent: '*',

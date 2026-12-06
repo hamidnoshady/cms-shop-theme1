@@ -17,7 +17,7 @@ import { useStore } from './store-provider';
 import { ShippingSelector } from './shipping-selector';
 import type { ShippingSelection } from '@/lib/eshobe-shipping';
 
-export function CheckoutPageView() {
+export function CheckoutPageView({ showcase = false }: { showcase?: boolean }) {
   const {
     cart,
     catalogProducts,
@@ -204,6 +204,34 @@ export function CheckoutPageView() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (showcase) {
+    return (
+      <div className="mx-auto max-w-xl py-12">
+        <Card className="rounded-[26px] border-[#E5E0D8]">
+          <CardHeader>
+            <CardTitle className="text-[22px] font-extrabold text-[#111827]">
+              {isEn ? 'Demo store — checkout is disabled' : 'فروشگاه نمایشی — تسویه حساب غیرفعال است'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm leading-7 text-[#4B5563]">
+            <p>
+              {isEn
+                ? 'This public demo uses read-only sample data. No order, payment or personal data is created.'
+                : 'این نسخه نمایشی عمومی از داده نمونه و فقط‌خواندنی استفاده می‌کند. هیچ سفارش، پرداخت یا اطلاعات شخصی ثبت نمی‌شود.'}
+            </p>
+            <Button
+              nativeButton={false}
+              className="wm-cta-dark h-11 rounded-[14px]"
+              render={<Link href="/shop" />}
+            >
+              {isEn ? 'Back to the shop' : 'بازگشت به فروشگاه'}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

@@ -1,4 +1,33 @@
-# Eshobe Ecommerce WP Theme
+# cms-shop-theme1
+
+This repository contains **two independent themes**. They share a name and a design language,
+not a build or a release train:
+
+| Theme | Path | Built by | Released as |
+| --- | --- | --- | --- |
+| **Bizamiz CMS storefront** (Next.js 16, React 19) | `app/`, `components/`, `lib/`, `eshobe.theme.json`, `Dockerfile` | `.github/workflows/ci-ghcr.yml` | GHCR image + CMS artifact registration |
+| **WordPress/WooCommerce theme** (PHP) | root `*.php`, `woocommerce/`, `blocks/`, `assets/` | `.github/workflows/release.yml` (ZIP) and `asset-check.yml` | GitHub Release ZIP |
+
+## CMS storefront (the deployable theme)
+
+- Contract and guides: <https://github.com/hamidnoshady/eshobe-cms/blob/main/docs/themes/README.md>
+- Retail profile (cart, checkout, shipping, receipts): <https://github.com/hamidnoshady/eshobe-cms/blob/main/docs/themes/shop.md>
+- Manifest and settings: <https://github.com/hamidnoshady/eshobe-cms/blob/main/docs/themes/manifest-and-settings.md>
+- Docker/GHCR/artifact flow: <https://github.com/hamidnoshady/eshobe-cms/blob/main/docs/themes/docker-and-ci.md>
+
+```bash
+npm ci            # or npm install until a package-lock.json is committed
+cp .env.example .env
+npm run dev       # http://localhost:3000; without ESHOBE_CMS_URL the built-in mock is used
+DOCKER_BUILD=1 npm run build
+```
+
+The manifest declares `siteTypes: ["store"]` and `showcase.dataset: "retail"`; the shared
+retail demo dataset lives in the CMS repository. A showcase deployment
+(`ESHOBE_SHOWCASE=true`) is read-only: it shows a demo badge, sends `noindex`, and disables
+cart checkout and buy-now.
+
+## WordPress theme
 
 A lightweight Underscores-inspired WordPress/WooCommerce starter theme prepared for Gutenberg and Persian RTL stores.
 
